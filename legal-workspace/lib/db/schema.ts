@@ -9,9 +9,12 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  bigint,
+  boolean,
   check,
   foreignKey,
   index,
+  integer,
   pgSchema,
   primaryKey,
   text,
@@ -20,19 +23,32 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 /** Global identity, shared across tenants. Accessed via lw_identity for sign-in. */
 export const identitySchema = pgSchema("identity");
 /** Tenant-scoped application data. Runtime access is via lw_app under RLS. */
 export const appSchema = pgSchema("app");
 
+/**
+ * One global identity per person, also Better Auth's "user" model (LW-004,
+ * ADR-003). Property names are Better Auth's field names except displayName,
+ * which lib/auth maps from Better Auth's "name". image exists only because
+ * Better Auth selects it; a check keeps it empty.
+ */
 export const users = identitySchema.table(
   "users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull(),
     displayName: text("display_name").notNull(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
@@ -46,8 +62,115 @@ export const users = identitySchema.table(
       "users_display_name_check",
       sql`length(btrim(${table.displayName})) between 1 and 200`,
     ),
+    check("users_image_unused_check", sql`${table.image} is null`),
   ],
 );
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+};
+
+/** Better Auth "session". Server-verified on every protected request. */
+export const sessions = identitySchema.table(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique("sessions_token_key"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    ...timestamps,
+  },
+  (table) => [index("sessions_user_id_idx").on(table.userId)],
+);
+
+/**
+ * Better Auth "account". Only the independent email/password credential is
+ * allowed; optional Microsoft/Google/SSO providers stay disabled (ADR-002)
+ * until a reviewed migration relaxes the provider check.
+ */
+export const accounts = identitySchema.table(
+  "accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", {
+      withTimezone: true,
+    }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
+      withTimezone: true,
+    }),
+    scope: text("scope"),
+    password: text("password"),
+    ...timestamps,
+  },
+  (table) => [
+    unique("accounts_provider_account_key").on(
+      table.providerId,
+      table.accountId,
+    ),
+    index("accounts_user_id_idx").on(table.userId),
+    check(
+      "accounts_credential_only_check",
+      sql`${table.providerId} = 'credential' and ${table.password} is not null`,
+    ),
+  ],
+);
+
+/** Better Auth "verification": password-reset and similar one-time tokens. */
+export const verifications = identitySchema.table(
+  "verifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (table) => [index("verifications_identifier_idx").on(table.identifier)],
+);
+
+/**
+ * Better Auth two-factor plugin. The secret and backup codes are encrypted by
+ * Better Auth with the server secret; one row per user.
+ */
+export const twoFactors = identitySchema.table("two_factors", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .unique("two_factors_user_id_key")
+    .references(() => users.id, { onDelete: "cascade" }),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  verified: boolean("verified").notNull().default(true),
+  failedVerificationCount: integer("failed_verification_count")
+    .notNull()
+    .default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+});
+
+/** Better Auth rate-limit counters (database storage survives restarts). */
+export const rateLimits = identitySchema.table("rate_limits", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull().unique("rate_limits_key_key"),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
 
 export const tenants = appSchema.table(
   "tenants",
@@ -150,6 +273,188 @@ export const businessUnits = appSchema.table(
     check(
       "business_units_name_check",
       sql`length(btrim(${table.name})) between 1 and 200`,
+    ),
+  ],
+);
+
+/**
+ * Legal roles from docs/security/access-policy.md, as stored values. LW-004
+ * uses legal_administrator to authorize invitations, access revocation and
+ * two-step verification resets; LW-005 owns the full role/action matrix.
+ * Contracts-area roles are added by LW-036/037 migrations.
+ */
+export const legalRoles = [
+  "attorney",
+  "paralegal",
+  "legal_administrative_staff",
+  "legal_administrator",
+  "leadership",
+] as const;
+export type LegalRole = (typeof legalRoles)[number];
+
+const legalRoleCheck = (column: AnyPgColumn) =>
+  sql`${column} in ('attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership')`;
+
+/** Roles held through a membership; a person may hold several (access policy). */
+export const membershipRoles = appSchema.table(
+  "membership_roles",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "restrict" }),
+    userId: uuid("user_id").notNull(),
+    role: text("role", { enum: legalRoles }).notNull(),
+    grantedBy: uuid("granted_by"),
+    grantedAt: timestamp("granted_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      name: "membership_roles_pkey",
+      columns: [table.tenantId, table.userId, table.role],
+    }),
+    foreignKey({
+      name: "membership_roles_membership_fkey",
+      columns: [table.tenantId, table.userId],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.userId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "membership_roles_granted_by_fkey",
+      columns: [table.tenantId, table.grantedBy],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.userId],
+    }).onDelete("restrict"),
+    check("membership_roles_role_check", legalRoleCheck(table.role)),
+  ],
+);
+
+/**
+ * Tenant-scoped, single-use invitation (ADR-002). Only a SHA-256 hash of the
+ * emailed token is stored. token_hash is globally unique because acceptance
+ * looks it up before any tenant context exists; it is a random digest, not
+ * tenant business data. Pending means neither accepted nor revoked; expiry is
+ * checked at acceptance time.
+ */
+export const invitations = appSchema.table(
+  "invitations",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "restrict" }),
+    id: uuid("id").notNull().defaultRandom(),
+    email: text("email").notNull(),
+    displayName: text("display_name").notNull(),
+    role: text("role", { enum: legalRoles }).notNull(),
+    tokenHash: text("token_hash").notNull(),
+    /** NULL only for an operator bootstrap invitation (scripts/auth), not a member. */
+    invitedBy: uuid("invited_by"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    acceptedUserId: uuid("accepted_user_id").references(() => users.id, {
+      onDelete: "restrict",
+    }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: uuid("revoked_by"),
+  },
+  (table) => [
+    primaryKey({ name: "invitations_pkey", columns: [table.tenantId, table.id] }),
+    unique("invitations_token_hash_key").on(table.tokenHash),
+    uniqueIndex("invitations_pending_email_key")
+      .on(table.tenantId, sql`lower(${table.email})`)
+      .where(sql`${table.acceptedAt} is null and ${table.revokedAt} is null`),
+    foreignKey({
+      name: "invitations_invited_by_fkey",
+      columns: [table.tenantId, table.invitedBy],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.userId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "invitations_revoked_by_fkey",
+      columns: [table.tenantId, table.revokedBy],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.userId],
+    }).onDelete("restrict"),
+    check(
+      "invitations_email_format_check",
+      sql`${table.email} ~ '^[^@[:space:]]+@[^@[:space:]]+$' and length(${table.email}) <= 320`,
+    ),
+    check(
+      "invitations_display_name_check",
+      sql`length(btrim(${table.displayName})) between 1 and 200`,
+    ),
+    check("invitations_role_check", legalRoleCheck(table.role)),
+    check(
+      "invitations_token_hash_format_check",
+      sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      "invitations_expiry_check",
+      sql`${table.expiresAt} > ${table.createdAt}`,
+    ),
+    check(
+      "invitations_accepted_consistency_check",
+      sql`(${table.acceptedAt} is null) = (${table.acceptedUserId} is null)`,
+    ),
+    check(
+      "invitations_revoked_consistency_check",
+      sql`(${table.revokedAt} is null) = (${table.revokedBy} is null)`,
+    ),
+    check(
+      "invitations_single_outcome_check",
+      sql`${table.acceptedAt} is null or ${table.revokedAt} is null`,
+    ),
+  ],
+);
+
+export const securityEventTypes = [
+  "invitation_created",
+  "invitation_revoked",
+  "invitation_accepted",
+  "membership_revoked",
+  "two_factor_reset",
+  "sign_in",
+  "password_reset",
+  "two_factor_enabled",
+  "recovery_codes_regenerated",
+] as const;
+export type SecurityEventType = (typeof securityEventTypes)[number];
+
+/**
+ * Append-only identity security events (LW-004). Written only by reviewed
+ * SECURITY DEFINER functions; no role may update or delete them. Holds IDs and
+ * event types only, never emails, names, tokens or codes. LW-006 generalizes
+ * audit history.
+ */
+export const securityEvents = identitySchema.table(
+  "security_events",
+  {
+    id: bigint("id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    eventType: text("event_type", { enum: securityEventTypes }).notNull(),
+    tenantId: uuid("tenant_id").references(() => tenants.id, {
+      onDelete: "restrict",
+    }),
+    actorUserId: uuid("actor_user_id").references(() => users.id, {
+      onDelete: "restrict",
+    }),
+    subjectUserId: uuid("subject_user_id").references(() => users.id, {
+      onDelete: "restrict",
+    }),
+  },
+  (table) => [
+    index("security_events_subject_idx").on(
+      table.subjectUserId,
+      table.occurredAt,
+    ),
+    index("security_events_tenant_idx").on(table.tenantId, table.occurredAt),
+    check(
+      "security_events_type_check",
+      sql`${table.eventType} in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated')`,
     ),
   ],
 );

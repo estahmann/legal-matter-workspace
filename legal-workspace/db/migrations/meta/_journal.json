@@ -15,6 +15,20 @@
       "when": 1797096317925,
       "tag": "0001_tenant_context_and_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797099910039,
+      "tag": "0002_identity_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797099945249,
+      "tag": "0003_identity_sign_in_security",
+      "breakpoints": true
     }
   ]
 }
