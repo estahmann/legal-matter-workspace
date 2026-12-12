@@ -4,7 +4,7 @@ Application root: /Users/elisabethstahmann/Development/legal-matter-workspace/le
 
 Canonical Git root: its parent, /Users/elisabethstahmann/Development/legal-matter-workspace. Git history and origin are preserved there. ../original-repository/README.md preserves the original source README unchanged and is no longer a separate checkout.
 
-This is a fresh local foundation. The original starter was unavailable, and the user authorized replacement plan R1 on December 12, 2026. See DEVELOPMENT_PLAN.md and docs/blueprint.md; docs/tickets.csv contains the 35 replacement tickets. Recovery of the old ZIP is no longer required. See DEVELOPMENT_STATUS.md for implementation evidence and limitations.
+This is a fresh local foundation. The original starter was unavailable, and the user authorized replacement plan R1 on December 12, 2026. See DEVELOPMENT_PLAN.md and docs/blueprint.md; docs/tickets.csv contains the replacement tickets (41 after the December 12, 2026 contracts amendment). Recovery of the old ZIP is no longer required. See DEVELOPMENT_STATUS.md for implementation evidence and limitations.
 
 ## Start
 
