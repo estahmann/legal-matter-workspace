@@ -1,6 +1,6 @@
 {
-  "id": "773abd76-bbe2-4f4f-a44c-e1bb05e90e0a",
-  "prevId": "2ca4cf72-0c1a-495d-9335-295a95e04273",
+  "id": "959bd52a-0f46-494b-afac-35c39af77d20",
+  "prevId": "de165fd6-4013-499f-8c22-026f61159929",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -590,6 +590,177 @@
       },
       "isRLSEnabled": false
     },
+    "identity.notifications": {
+      "name": "notifications",
+      "schema": "identity",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "notifications_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "identity",
+            "type": "always"
+          }
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_user_id": {
+          "name": "recipient_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tenant_name": {
+          "name": "tenant_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_display_name": {
+          "name": "actor_display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "subject_display_name": {
+          "name": "subject_display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "roles": {
+          "name": "roles",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "last_attempt_at": {
+          "name": "last_attempt_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "notifications_unsent_idx": {
+          "name": "notifications_unsent_idx",
+          "columns": [
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "where": "\"identity\".\"notifications\".\"sent_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "notifications_event_id_security_events_id_fk": {
+          "name": "notifications_event_id_security_events_id_fk",
+          "tableFrom": "notifications",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "tableTo": "security_events",
+          "schemaTo": "identity",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "notifications_recipient_user_id_users_id_fk": {
+          "name": "notifications_recipient_user_id_users_id_fk",
+          "tableFrom": "notifications",
+          "columnsFrom": [
+            "recipient_user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "identity",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "notifications_event_recipient_kind_key": {
+          "name": "notifications_event_recipient_kind_key",
+          "columns": [
+            "event_id",
+            "recipient_user_id",
+            "kind"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "notifications_kind_check": {
+          "name": "notifications_kind_check",
+          "value": "\"identity\".\"notifications\".\"kind\" in ('member_joined', 'member_access_revoked', 'member_two_factor_reset', 'administrator_handover', 'your_two_factor_reset', 'your_password_changed', 'your_two_factor_enabled', 'your_recovery_codes_regenerated')"
+        },
+        "notifications_roles_check": {
+          "name": "notifications_roles_check",
+          "value": "\"identity\".\"notifications\".\"roles\" is null or \"identity\".\"notifications\".\"roles\" <@ array['attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership']::text[]"
+        },
+        "notifications_attempts_check": {
+          "name": "notifications_attempts_check",
+          "value": "\"identity\".\"notifications\".\"attempts\" >= 0"
+        },
+        "notifications_sent_after_attempt_check": {
+          "name": "notifications_sent_after_attempt_check",
+          "value": "\"identity\".\"notifications\".\"sent_at\" is null or \"identity\".\"notifications\".\"last_attempt_at\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "identity.rate_limits": {
       "name": "rate_limits",
       "schema": "identity",
@@ -777,7 +948,7 @@
       "checkConstraints": {
         "security_events_type_check": {
           "name": "security_events_type_check",
-          "value": "\"identity\".\"security_events\".\"event_type\" in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated', 'administrator_handover')"
+          "value": "\"identity\".\"security_events\".\"event_type\" in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'password_changed', 'two_factor_enabled', 'recovery_codes_regenerated', 'administrator_handover')"
         }
       },
       "isRLSEnabled": false
@@ -822,6 +993,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "last_active_at": {
+          "name": "last_active_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         },
         "created_at": {
           "name": "created_at",

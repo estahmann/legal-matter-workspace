@@ -12,8 +12,11 @@
 --   * Administrator functions take the actor and tenant from the database-
 --     verified context (app.current_user_id()/app.current_tenant_id()), never
 --     from parameters, and require the legal_administrator role.
---   * identity.security_events is append-only: no role has any direct grant;
---     only these functions write it.
+--   * identity.security_events is append-only: no role may write it directly;
+--     only these functions do. A tenant's Legal Administrators may read that
+--     tenant's events (People page activity).
+--   * Each event queues its email notices in identity.notifications in the same
+--     transaction (trigger below); only lw_identity's sender reads that outbox.
 --
 -- Custom SQLSTATEs (mapped to typed errors in lib/identity/errors.ts):
 --   LWA01 not_authorized          LWA05 invalid_target
@@ -51,6 +54,10 @@ ALTER TABLE "identity"."rate_limits" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "identity"."security_events" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE "identity"."security_events" FORCE ROW LEVEL SECURITY;
+--> statement-breakpoint
+ALTER TABLE "identity"."notifications" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+ALTER TABLE "identity"."notifications" FORCE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE "app"."membership_roles" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
@@ -94,6 +101,14 @@ GRANT SELECT, INSERT, UPDATE ON "identity"."rate_limits" TO lw_identity;
 CREATE POLICY "rate_limits_identity_all" ON "identity"."rate_limits"
   FOR ALL TO lw_identity USING (true) WITH CHECK (true);
 --> statement-breakpoint
+-- The notice sender reads the outbox and records delivery attempts only;
+-- notices are queued by the trigger below, never by a runtime role.
+GRANT SELECT, UPDATE ("attempts", "last_attempt_at", "sent_at")
+  ON "identity"."notifications" TO lw_identity;
+--> statement-breakpoint
+CREATE POLICY "notifications_identity_all" ON "identity"."notifications"
+  FOR ALL TO lw_identity USING (true) WITH CHECK (true);
+--> statement-breakpoint
 
 -- identity.users: lw_identity may read and record two-step enrolment only.
 -- Users are created by invitation acceptance; names and emails do not change
@@ -134,6 +149,22 @@ GRANT SELECT ("tenant_id", "id", "email", "display_name", "roles", "invited_by",
 CREATE POLICY "invitations_app_select" ON "app"."invitations"
   FOR SELECT TO lw_app
   USING ("tenant_id" = (SELECT app.current_tenant_id()));
+--> statement-breakpoint
+-- Access activity for the People page: a tenant's events, to that tenant's
+-- Legal Administrators only. Self-service events (no tenant) are not shown.
+GRANT SELECT ON "identity"."security_events" TO lw_app;
+--> statement-breakpoint
+CREATE POLICY "security_events_app_select_administrator" ON "identity"."security_events"
+  FOR SELECT TO lw_app
+  USING (
+    "tenant_id" = (SELECT app.current_tenant_id())
+    AND EXISTS (
+      SELECT 1 FROM app.membership_roles AS role_row
+      WHERE role_row.tenant_id = "security_events"."tenant_id"
+        AND role_row.user_id = (SELECT app.current_user_id())
+        AND role_row.role = 'legal_administrator'
+    )
+  );
 --> statement-breakpoint
 
 -- ---------------------------------------------------------------------------
@@ -613,13 +644,118 @@ SET search_path = pg_catalog, pg_temp
 AS $$
 BEGIN
   IF p_event_type IS NULL OR p_user_id IS NULL OR p_event_type NOT IN
-     ('sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated') THEN
+     ('sign_in', 'password_reset', 'password_changed', 'two_factor_enabled',
+      'recovery_codes_regenerated') THEN
     RAISE EXCEPTION USING ERRCODE = 'LWA09', MESSAGE = 'invalid_input';
   END IF;
   INSERT INTO identity.security_events (event_type, actor_user_id, subject_user_id)
   VALUES (p_event_type, p_user_id, p_user_id);
 END
 $$;
+--> statement-breakpoint
+
+-- ---------------------------------------------------------------------------
+-- Notices (access policy, "Keeping people informed"): queued with the event so
+-- Legal Administrators and the person concerned hear about access changes
+-- without anyone writing to them. SECURITY INVOKER: only the definer functions
+-- above insert events, so this runs as their owner. Names are copied now;
+-- recipients' email addresses are read when the notice is sent.
+-- ---------------------------------------------------------------------------
+
+CREATE FUNCTION "identity"."queue_security_notifications"()
+RETURNS trigger
+LANGUAGE plpgsql
+VOLATILE
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+  tenant_label text;
+  actor_label text;
+  subject_label text;
+  subject_roles text[];
+BEGIN
+  SELECT tenant.name INTO tenant_label
+  FROM app.tenants AS tenant WHERE tenant.id = NEW.tenant_id;
+  SELECT person.display_name INTO actor_label
+  FROM identity.users AS person WHERE person.id = NEW.actor_user_id;
+  SELECT person.display_name INTO subject_label
+  FROM identity.users AS person WHERE person.id = NEW.subject_user_id;
+
+  IF NEW.event_type = 'invitation_accepted' THEN
+    SELECT array_agg(role_row.role ORDER BY role_row.role) INTO subject_roles
+    FROM app.membership_roles AS role_row
+    WHERE role_row.tenant_id = NEW.tenant_id
+      AND role_row.user_id = NEW.subject_user_id;
+    INSERT INTO identity.notifications
+      (event_id, recipient_user_id, kind, tenant_name, subject_display_name, roles)
+    SELECT NEW.id, administrator.user_id, 'member_joined', tenant_label,
+           subject_label, subject_roles
+    FROM app.membership_roles AS administrator
+    JOIN app.tenant_memberships AS membership
+      ON membership.tenant_id = administrator.tenant_id
+     AND membership.user_id = administrator.user_id
+     AND membership.status = 'active'
+    WHERE administrator.tenant_id = NEW.tenant_id
+      AND administrator.role = 'legal_administrator'
+      AND administrator.user_id <> NEW.subject_user_id;
+
+  ELSIF NEW.event_type = 'administrator_handover' THEN
+    INSERT INTO identity.notifications
+      (event_id, recipient_user_id, kind, tenant_name, actor_display_name)
+    VALUES
+      (NEW.id, NEW.subject_user_id, 'administrator_handover', tenant_label, actor_label);
+
+  ELSIF NEW.event_type IN ('membership_revoked', 'two_factor_reset') THEN
+    INSERT INTO identity.notifications
+      (event_id, recipient_user_id, kind, tenant_name, actor_display_name,
+       subject_display_name)
+    SELECT NEW.id, administrator.user_id,
+           CASE NEW.event_type
+             WHEN 'membership_revoked' THEN 'member_access_revoked'
+             ELSE 'member_two_factor_reset'
+           END,
+           tenant_label, actor_label, subject_label
+    FROM app.membership_roles AS administrator
+    JOIN app.tenant_memberships AS membership
+      ON membership.tenant_id = administrator.tenant_id
+     AND membership.user_id = administrator.user_id
+     AND membership.status = 'active'
+    WHERE administrator.tenant_id = NEW.tenant_id
+      AND administrator.role = 'legal_administrator'
+      AND administrator.user_id <> NEW.actor_user_id
+      AND administrator.user_id <> NEW.subject_user_id;
+    -- The person whose access was revoked is not written to: ending someone's
+    -- access can be an employment or security matter the department handles.
+    IF NEW.event_type = 'two_factor_reset' THEN
+      INSERT INTO identity.notifications
+        (event_id, recipient_user_id, kind, tenant_name, actor_display_name)
+      VALUES
+        (NEW.id, NEW.subject_user_id, 'your_two_factor_reset', tenant_label, actor_label);
+    END IF;
+
+  ELSIF NEW.event_type IN
+        ('password_reset', 'password_changed', 'two_factor_enabled',
+         'recovery_codes_regenerated') THEN
+    INSERT INTO identity.notifications (event_id, recipient_user_id, kind)
+    VALUES (
+      NEW.id,
+      NEW.subject_user_id,
+      CASE NEW.event_type
+        WHEN 'two_factor_enabled' THEN 'your_two_factor_enabled'
+        WHEN 'recovery_codes_regenerated' THEN 'your_recovery_codes_regenerated'
+        ELSE 'your_password_changed'
+      END
+    );
+  END IF;
+  RETURN NULL;
+END
+$$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION "identity"."queue_security_notifications"() FROM PUBLIC;
+--> statement-breakpoint
+CREATE TRIGGER "security_events_queue_notifications"
+  AFTER INSERT ON "identity"."security_events"
+  FOR EACH ROW EXECUTE FUNCTION "identity"."queue_security_notifications"();
 --> statement-breakpoint
 
 -- ---------------------------------------------------------------------------

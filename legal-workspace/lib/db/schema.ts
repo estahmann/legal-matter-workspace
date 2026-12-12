@@ -75,7 +75,11 @@ const timestamps = {
     .defaultNow(),
 };
 
-/** Better Auth "session". Server-verified on every protected request. */
+/**
+ * Better Auth "session". Server-verified on every protected request.
+ * expires_at is fixed at sign-in (the absolute limit); last_active_at is ours,
+ * not Better Auth's, and carries the idle limit (ADR-003).
+ */
 export const sessions = identitySchema.table(
   "sessions",
   {
@@ -87,6 +91,9 @@ export const sessions = identitySchema.table(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    lastActiveAt: timestamp("last_active_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     ...timestamps,
   },
   (table) => [index("sessions_user_id_idx").on(table.userId)],
@@ -447,6 +454,7 @@ export const securityEventTypes = [
   "two_factor_reset",
   "sign_in",
   "password_reset",
+  "password_changed",
   "two_factor_enabled",
   "recovery_codes_regenerated",
   "administrator_handover",
@@ -455,9 +463,10 @@ export type SecurityEventType = (typeof securityEventTypes)[number];
 
 /**
  * Append-only identity security events (LW-004). Written only by reviewed
- * SECURITY DEFINER functions; no role may update or delete them. Holds IDs and
- * event types only, never emails, names, tokens or codes. LW-006 generalizes
- * audit history.
+ * SECURITY DEFINER functions; no role may update or delete them, and a tenant's
+ * Legal Administrators may read that tenant's events. Holds IDs and event
+ * types only, never emails, names, tokens or codes. LW-006 generalizes audit
+ * history.
  */
 export const securityEvents = identitySchema.table(
   "security_events",
@@ -487,7 +496,80 @@ export const securityEvents = identitySchema.table(
     index("security_events_tenant_idx").on(table.tenantId, table.occurredAt),
     check(
       "security_events_type_check",
-      sql`${table.eventType} in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated', 'administrator_handover')`,
+      sql`${table.eventType} in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'password_changed', 'two_factor_enabled', 'recovery_codes_regenerated', 'administrator_handover')`,
+    ),
+  ],
+);
+
+/**
+ * Email notices, named from the recipient's point of view. "member_*" go to a
+ * department's other Legal Administrators; "your_*" go to the person the event
+ * is about (access policy, "Keeping people informed").
+ */
+export const notificationKinds = [
+  "member_joined",
+  "member_access_revoked",
+  "member_two_factor_reset",
+  "administrator_handover",
+  "your_two_factor_reset",
+  "your_password_changed",
+  "your_two_factor_enabled",
+  "your_recovery_codes_regenerated",
+] as const;
+export type NotificationKind = (typeof notificationKinds)[number];
+
+/**
+ * Notification outbox (LW-004). Rows are queued by a trigger on
+ * security_events in the same transaction as the event, so no code path can
+ * record an event and forget its notice. Names are copied at event time so a
+ * notice describes what happened then; emails are read at send time. Only
+ * lw_identity's sender reads it and records delivery attempts.
+ */
+export const notifications = identitySchema.table(
+  "notifications",
+  {
+    id: bigint("id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    eventId: bigint("event_id", { mode: "number" })
+      .notNull()
+      .references(() => securityEvents.id, { onDelete: "restrict" }),
+    recipientUserId: uuid("recipient_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    kind: text("kind", { enum: notificationKinds }).notNull(),
+    tenantName: text("tenant_name"),
+    actorDisplayName: text("actor_display_name"),
+    subjectDisplayName: text("subject_display_name"),
+    roles: text("roles", { enum: legalRoles }).array(),
+    attempts: integer("attempts").notNull().default(0),
+    lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+  },
+  (table) => [
+    unique("notifications_event_recipient_kind_key").on(
+      table.eventId,
+      table.recipientUserId,
+      table.kind,
+    ),
+    index("notifications_unsent_idx")
+      .on(table.id)
+      .where(sql`${table.sentAt} is null`),
+    check(
+      "notifications_kind_check",
+      sql`${table.kind} in ('member_joined', 'member_access_revoked', 'member_two_factor_reset', 'administrator_handover', 'your_two_factor_reset', 'your_password_changed', 'your_two_factor_enabled', 'your_recovery_codes_regenerated')`,
+    ),
+    check(
+      "notifications_roles_check",
+      sql`${table.roles} is null or ${table.roles} <@ array['attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership']::text[]`,
+    ),
+    check("notifications_attempts_check", sql`${table.attempts} >= 0`),
+    check(
+      "notifications_sent_after_attempt_check",
+      sql`${table.sentAt} is null or ${table.lastAttemptAt} is not null`,
     ),
   ],
 );

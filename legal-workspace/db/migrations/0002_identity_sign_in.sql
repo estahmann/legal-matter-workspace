@@ -54,6 +54,26 @@ CREATE TABLE "app"."membership_roles" (
 	CONSTRAINT "membership_roles_role_check" CHECK ("app"."membership_roles"."role" in ('attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership'))
 );
 --> statement-breakpoint
+CREATE TABLE "identity"."notifications" (
+	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "identity"."notifications_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"event_id" bigint NOT NULL,
+	"recipient_user_id" uuid NOT NULL,
+	"kind" text NOT NULL,
+	"tenant_name" text,
+	"actor_display_name" text,
+	"subject_display_name" text,
+	"roles" text[],
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"last_attempt_at" timestamp with time zone,
+	"sent_at" timestamp with time zone,
+	CONSTRAINT "notifications_event_recipient_kind_key" UNIQUE("event_id","recipient_user_id","kind"),
+	CONSTRAINT "notifications_kind_check" CHECK ("identity"."notifications"."kind" in ('member_joined', 'member_access_revoked', 'member_two_factor_reset', 'administrator_handover', 'your_two_factor_reset', 'your_password_changed', 'your_two_factor_enabled', 'your_recovery_codes_regenerated')),
+	CONSTRAINT "notifications_roles_check" CHECK ("identity"."notifications"."roles" is null or "identity"."notifications"."roles" <@ array['attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership']::text[]),
+	CONSTRAINT "notifications_attempts_check" CHECK ("identity"."notifications"."attempts" >= 0),
+	CONSTRAINT "notifications_sent_after_attempt_check" CHECK ("identity"."notifications"."sent_at" is null or "identity"."notifications"."last_attempt_at" is not null)
+);
+--> statement-breakpoint
 CREATE TABLE "identity"."rate_limits" (
 	"key" text PRIMARY KEY NOT NULL,
 	"count" integer NOT NULL,
@@ -69,7 +89,7 @@ CREATE TABLE "identity"."security_events" (
 	"tenant_id" uuid,
 	"actor_user_id" uuid,
 	"subject_user_id" uuid,
-	CONSTRAINT "security_events_type_check" CHECK ("identity"."security_events"."event_type" in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated', 'administrator_handover'))
+	CONSTRAINT "security_events_type_check" CHECK ("identity"."security_events"."event_type" in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'password_changed', 'two_factor_enabled', 'recovery_codes_regenerated', 'administrator_handover'))
 );
 --> statement-breakpoint
 CREATE TABLE "identity"."sessions" (
@@ -79,6 +99,7 @@ CREATE TABLE "identity"."sessions" (
 	"expires_at" timestamp with time zone NOT NULL,
 	"ip_address" text,
 	"user_agent" text,
+	"last_active_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "sessions_token_key" UNIQUE("token")
@@ -116,6 +137,8 @@ ALTER TABLE "app"."invitations" ADD CONSTRAINT "invitations_revoked_by_fkey" FOR
 ALTER TABLE "app"."membership_roles" ADD CONSTRAINT "membership_roles_tenant_id_tenants_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "app"."tenants"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app"."membership_roles" ADD CONSTRAINT "membership_roles_membership_fkey" FOREIGN KEY ("tenant_id","user_id") REFERENCES "app"."tenant_memberships"("tenant_id","user_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app"."membership_roles" ADD CONSTRAINT "membership_roles_granted_by_fkey" FOREIGN KEY ("tenant_id","granted_by") REFERENCES "app"."tenant_memberships"("tenant_id","user_id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "identity"."notifications" ADD CONSTRAINT "notifications_event_id_security_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "identity"."security_events"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "identity"."notifications" ADD CONSTRAINT "notifications_recipient_user_id_users_id_fk" FOREIGN KEY ("recipient_user_id") REFERENCES "identity"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "identity"."security_events" ADD CONSTRAINT "security_events_tenant_id_tenants_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "app"."tenants"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "identity"."security_events" ADD CONSTRAINT "security_events_actor_user_id_users_id_fk" FOREIGN KEY ("actor_user_id") REFERENCES "identity"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "identity"."security_events" ADD CONSTRAINT "security_events_subject_user_id_users_id_fk" FOREIGN KEY ("subject_user_id") REFERENCES "identity"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
@@ -123,6 +146,7 @@ ALTER TABLE "identity"."sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" 
 ALTER TABLE "identity"."two_factors" ADD CONSTRAINT "two_factors_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "identity"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "accounts_user_id_idx" ON "identity"."accounts" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "invitations_pending_email_key" ON "app"."invitations" USING btree ("tenant_id",lower("email")) WHERE "app"."invitations"."accepted_at" is null and "app"."invitations"."revoked_at" is null;--> statement-breakpoint
+CREATE INDEX "notifications_unsent_idx" ON "identity"."notifications" USING btree ("id") WHERE "identity"."notifications"."sent_at" is null;--> statement-breakpoint
 CREATE INDEX "security_events_subject_idx" ON "identity"."security_events" USING btree ("subject_user_id","occurred_at");--> statement-breakpoint
 CREATE INDEX "security_events_tenant_idx" ON "identity"."security_events" USING btree ("tenant_id","occurred_at");--> statement-breakpoint
 CREATE INDEX "sessions_user_id_idx" ON "identity"."sessions" USING btree ("user_id");--> statement-breakpoint
