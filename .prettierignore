@@ -1,0 +1,12 @@
+# Generated, runtime and private local files
+.local/
+**/node_modules/
+**/.next/
+**/next-env.d.ts
+**/*.tsbuildinfo
+**/coverage/
+**/out/
+**/build/
+**/.env*
+# Preserve the original GitHub README byte for byte.
+original-repository/README.md

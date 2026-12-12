@@ -1,0 +1,148 @@
+# Development status — December 12, 2026
+
+## Authorized GitHub workflow
+
+December 12, 2026: the user requested a GitHub branch per ticket with integration into main. Adopted codex/lw-NNN-description branches, local checks, ticket branch push, pull request and merge only after required CI passes. LW-001 foundation is being published first; LW-002 research will continue on its own branch. This authorization supersedes earlier blanket restrictions on GitHub pushes, but does not authorize external deployment, purchases or paid accounts. Historical local-only statements below describe the state when their checks were recorded.
+
+## Current implementation: LW-001 complete
+
+December 12, 2026: completed LW-001 and made LW-002 Ready. All other replacement tickets remain Planned. This entry supersedes earlier current/next-ticket statements below; those sections retain setup and planning history.
+
+### Acceptance evidence
+
+1. **Canonical working tree:** moved original-repository/.git to the workspace root without moving the app. git rev-parse --show-toplevel resolves /Users/elisabethstahmann/Development/legal-matter-workspace. HEAD remains 83c763d1889be4ccf7340fd08a63d208c9d63f23 and origin remains https://github.com/estahmann/legal-matter-workspace.git. Compared original-repository/README.md bytes with git show HEAD:README.md: identical. The root and app READMEs remain present. No reset, source deletion, staging, commit or push occurred.
+2. **Reproducible local checks:** on Node 24.24.0, npm ci exited 0 (0 vulnerabilities reported) and npm run check exited 0. That command passed repository formatting, ESLint, strict type generation/checking, production build and HTTP smoke testing. Existing startup paths and VS Code start/stop instructions remain valid; tasks also expose formatting, smoke testing and all checks. Runtime, node_modules, .next, generated next-env.d.ts, tsbuildinfo and private .env.local paths are ignored; .env.example, lockfile, workflow and test source remain eligible for Git. VS Code task JSON was parsed; GUI task execution was not separately automated.
+3. **Formatting, smoke harness and prepared CI:** installed pinned Prettier 3.10.2 as the only new development dependency. Added shared root config/ignore files and tests/smoke.test.mjs, using no additional test framework. Three smoke scenarios passed (Node reports four tests including the parent): public home identity/scope, referenced CSS/JS asset delivery, and unknown-route HTTP 404. The test used an ephemeral production port and cleaned up its process. Root .github/workflows/ci.yml runs npm ci and npm run check on Node 24, using read-only contents permissions and no deploy/secret steps. Workflow YAML was parsed/formatted by Prettier; no hosted workflow run is claimed.
+
+### Current layout
+
+```text
+legal-matter-workspace/           # canonical Git root, open in VS Code
+├── .git/                        # preserved repository history/origin
+├── .github/workflows/ci.yml      # prepared locally, not published
+├── .prettierrc.json
+├── .prettierignore
+├── .gitignore
+├── .vscode/tasks.json
+├── AGENTS.md
+├── README.md
+├── .local/node24/               # ignored machine-local runtime
+├── original-repository/README.md # original source, unchanged; no nested .git
+└── legal-workspace/             # Next.js app / npm working directory
+    ├── app/
+    ├── tests/smoke.test.mjs
+    ├── docs/{blueprint.md,tickets.csv}
+    ├── .vscode/tasks.json
+    ├── package.json
+    ├── package-lock.json
+    └── project documentation and existing configuration
+```
+
+### Limits and next work
+
+After the clean checks, curl confirmed http://localhost:3000 still returns HTTP 200; the original development listener remains PID 63333 at this observation. Confirm live process identity before any later stop operation. The smoke test did not stop or reuse it.
+
+No domain feature, database, authentication, AI or voice implementation was added. No confidential data was used. Tests verify HTTP delivery of the current foundation; they do not establish visual browser correctness, tenant isolation or production readiness. Future source changes need the relevant functional/security tests.
+
+Next is LW-002: evaluate ORM and authentication choices and record the threat model before implementation. Local Git changes remain uncommitted and unpublished; no external deployment or paid services were used.
+
+## Latest amendment: voice-driven changes
+
+December 12, 2026: user approved expanding LW-027 from narrative dictation to reviewable matter-field edits, task creation/assignment and calendar creation/editing. Updated its three criteria, added LW-026 as a dependency, and aligned the plan, blueprint, overview and architecture. Status remains Planned/P1; no voice functionality was implemented or provider selected. Ticket/criterion counts remain 35/105. Next implementation ticket remains LW-001.
+
+Validated unique IDs, populated criteria, dependency references, acyclic ordering, plan/CSV consistency and local documentation links after the amendment. No application code or dependencies changed; application checks were not rerun for this documentation-only change.
+
+## Latest update: replacement plan R1
+
+The user reported that the ZIP is unusable and explicitly authorized a new development plan. Created DEVELOPMENT_PLAN.md, docs/blueprint.md and docs/tickets.csv from the supplied requirements and adoption/Outlook conversation. The active backlog has 35 new LW tickets and 105 new acceptance criteria; these are not recovered Version 2 IDs or criteria. The missing ZIP is no longer a development blocker.
+
+LW-001 is Ready; LW-002 through LW-035 are Planned. No replacement ticket is In progress or Done, and no feature functionality was added in this planning update. Updated AGENTS.md, README.md, PROJECT_OVERVIEW.md and ARCHITECTURE.md to use the replacement sources.
+
+Next: LW-001 — canonical local project and quality baseline. Its initial setup evidence below is partial; Git consolidation, formatting, a meaningful smoke test and locally prepared CI configuration remain open. ORM/auth decisions follow in LW-002. The app remains separate from the original repository clone; no GitHub push, deployment, purchase or account creation occurred.
+
+Planning validation: checked CSV field/ID uniqueness, nonempty goals and all 105 criteria, resolvable dependencies, acyclic graph, initial readiness states, plan/backlog coverage and relative Markdown file links. No application files or dependencies changed, so the earlier application checks below were not rerun for this documentation-only update. The server state and PID below are historical setup observations; do not assume an old PID is still valid.
+
+## Initial setup evidence (historical)
+
+## Outcome
+
+Phase 1 local foundation is running. Verified HTTP 200 and expected page text at http://127.0.0.1:3000 and HTTP 200 at http://localhost:3000 using curl outside the execution sandbox. Development server remains running (initial listener PID 63333; confirm before stopping as PIDs change). Browser rendering was not visually inspected.
+
+## Environment and initial diagnosis
+
+The opened parent workspace was empty, with no package.json or nested app and no listener on port 3000. Searches of Development, Downloads, Documents and Desktop found no legal-workspace ZIP, blueprint.html or tickets.csv. This explains the connection refusal in the inspected local state; there was no application server to connect to.
+
+Installed: macOS, Node 26.12.1, npm 11.20.0, Git 2.50.1 (Apple Git-155), gh CLI, and an existing nvm directory. Node 24 was absent initially. Downloaded Node 24.24.0 into ../.local/node24 and tested with it, leaving global Node unchanged. .nvmrc targets 24. Next.js declares Node >=20.9.0; the app narrows its supported range to >=24 <27.
+
+## Existing GitHub repository
+
+User supplied https://github.com/estahmann/legal-matter-workspace and subsequently made it public. The connector returned 404 and sandboxed gh auth status reported an invalid login, but read-only Git access outside the sandbox succeeded. Cloned separately into ../original-repository. Inspected main at 83c763d1889be4ccf7340fd08a63d208c9d63f23 (Initial commit); its only tracked file is README.md, containing the project title and a short description. No other remote branches appeared. No code, blueprint, tickets or publish script exist in that inspected checkout. No GitHub files or settings were changed by this session.
+
+## Implemented and fixed
+
+- Created the authorized fallback in legal-workspace with Next.js 16.5.1, React/React DOM 19.3.1, TypeScript 5.9.3 strict mode, Tailwind 4.3.3 and ESLint 10.17.0.
+- Generated and synchronized package-lock.json, then completed npm ci using Node 24.24.0. Install audit reported 0 vulnerabilities; this is not a security assessment.
+- Added a small responsive public foundation page, system fonts, dark color scheme support, no legal data or account functionality.
+- Set turbopack.root explicitly to the application directory to prevent parent-folder lockfiles from expanding the inferred root. No unrelated lockfiles were changed.
+- Bound npm run dev to 127.0.0.1:3000 and left it running.
+- Added VS Code tasks at parent and app levels: Start development server, Check types, Lint, Build. Tasks select the workspace-local Node 24 runtime when available. Task JSON was parsed; VS Code UI execution was not separately tested.
+- Added overview, architecture, plan, status, coding instructions, .nvmrc and .env.example. No secrets or environment variables are required for this page.
+
+The execution sandbox initially blocked npm DNS and Turbopack local worker ports. Authorized execution outside the sandbox resolved those restrictions. These were agent execution restrictions, not evidence of a broken Mac network or framework defect.
+
+## Verification
+
+All on Node 24.24.0:
+
+- npm ci: exit 0; 0 reported vulnerabilities.
+- npm run lint: exit 0.
+- npm run typecheck: exit 0 (route type generation and strict TypeScript).
+- npm run build: exit 0; / and /_not-found generated.
+- npm run dev: ready; curl GET / returned HTTP 200 at both URLs above.
+- Returned HTML contains the application title and foundation page headings.
+
+npm ls --depth=0 resolved all declared dependencies, with optional Sharp/WASM support packages (@emnapi/runtime, @img/sharp-wasm32, tslib) displayed as extraneous after the clean install. No required dependency was reported missing. No functional or browser automation suite exists yet; the foundation has no data operations to exercise.
+
+## Missing and intentionally unimplemented
+
+Original docs/blueprint.html (reported Version 2), docs/tickets.csv (reported 26 tickets, 78 criteria), docs/publish.py and the original application are unavailable. Their contents/counts cannot be independently verified. No original ticket is marked complete.
+
+Authentication/MFA/SSO, PostgreSQL and ORM, tenant isolation, matter permissions/ethical walls, audit/retention/legal holds, service/API layer, dashboard, matters, tasks, calendar, integrations, reporting, AI, PWA and login startup are not implemented. shadcn/ui, Lucide, TanStack Table, Prettier, automated feature tests and GitHub Actions are not installed/configured. Database and auth decisions remain open; no paid dependencies introduced. Do not use this foundation for confidential data.
+
+The fallback app has not been committed or linked to the remote; the original repository checkout is preserved separately. Publication/deployment needs explicit approval.
+
+## Current structure
+
+```text
+legal-matter-workspace/           # folder open in VS Code
+├── README.md
+├── .gitignore
+├── .vscode/tasks.json
+├── .local/node24/                # ignored machine-local runtime
+├── original-repository/          # GitHub checkout: .git + original README only
+└── legal-workspace/              # application root; run npm here
+    ├── app/{page.tsx,layout.tsx,globals.css,favicon.ico}
+    ├── public/                  # scaffold assets retained
+    ├── .vscode/tasks.json
+    ├── .env.example
+    ├── .nvmrc
+    ├── package.json
+    ├── package-lock.json
+    ├── next.config.ts
+    ├── tsconfig.json
+    ├── eslint.config.mjs
+    ├── README.md
+    ├── PROJECT_OVERVIEW.md
+    ├── ARCHITECTURE.md
+    ├── DEVELOPMENT_PLAN.md
+    ├── DEVELOPMENT_STATUS.md
+    ├── AGENTS.md
+    ├── node_modules/            # generated, ignored
+    └── .next/                   # generated, ignored
+```
+
+## Start, stop and next work
+
+See README.md for exact terminal commands and VS Code tasks. To stop the initial agent-started server, first run lsof -nP -iTCP:3000 -sTCP:LISTEN and confirm PID 63333 belongs to this application's next-server process, then run kill -TERM 63333. After restarting from your own terminal, Control+C stops it. For a VS Code task, use Terminal → Terminate Task, then run the Start development server task again. No automatic reboot startup was configured.
+
+The initial recommendation to recover the old ZIP has been superseded by user-authorized replacement plan R1 above. Start with LW-001 and follow docs/tickets.csv dependencies. If the original files are recovered later, compare and map their requirements without silently replacing the LW backlog.

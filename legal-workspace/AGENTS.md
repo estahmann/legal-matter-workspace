@@ -1,0 +1,25 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+## Project rules
+
+Read README.md, PROJECT_OVERVIEW.md, ARCHITECTURE.md, DEVELOPMENT_PLAN.md, docs/blueprint.md, docs/tickets.csv and DEVELOPMENT_STATUS.md before work. On December 12, 2026 the user authorized a new plan because the original ZIP is unusable. Replacement plan R1 and its LW-001 through LW-035 tickets now govern development. Recovery of the original files is not a blocker. These are new IDs and 105 new criteria, not a reconstruction of the reported 26 original tickets. Preserve replacement IDs, dependencies and criteria; record any later reconciliation explicitly. Never invent completion. LW-001 is Done; LW-002 is the next Ready ticket. Use current backlog/status rather than restarting completed work. Do not select an ORM or auth provider before LW-002 evaluation.
+
+Work incrementally. Keep business logic out of UI, strict TypeScript enabled, and integrations optional. Use fictional data only. Never put confidential content in logs or on unauthenticated screens, hardcode credentials, or commit secrets. Tenant and matter authorization must precede legal-data features. AI proposals need attorney review before applying structured changes.
+
+The user authorized ticket branches, commits/pushes and pull-request merges to main on December 12, 2026. Use codex/lw-NNN-description for each ticket, run relevant checks before pushing, and merge only after required CI passes; do not push feature changes directly to main. Do not delete existing files, deploy externally, purchase services or create paid accounts without explicit approval. Run checks relevant to changes and update status documentation with actual evidence and limitations. No agent delegation is requested by these rules.
