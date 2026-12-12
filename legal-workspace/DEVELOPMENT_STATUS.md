@@ -1,5 +1,17 @@
 # Development status — December 12, 2026
 
+## Handoff checkpoint: LW-003 in progress
+
+December 12, 2026: work continued on codex/lw-003-tenant-database. LW-002 was merged through PR #20 at 0dcd22d after both hosted checks passed. Added pinned drizzle-orm 0.45.4, pg 8.23.1, server-only 0.0.1, drizzle-kit 0.31.11, tsx 4.23.15 and @types/pg 8.23.1 to package.json/lockfile. Only dependencies and handoff/status documents changed in this checkpoint.
+
+No database cluster, credentials, schema, migrations, seed or database tests have been created. None of LW-003's three acceptance criteria is complete. After the dependency additions, npm run check passed on Node 24: formatting, lint, strict types, production build and three HTTP smoke scenarios (four tests including the parent). No database integration/migration behavior is implemented or tested; these checks do not close the audit findings or prove tenant isolation. Resume using ../CLAUDE_HANDOFF.md.
+
+Actual npm audit result after installation: four moderate reports in the Drizzle Kit development-tool chain, rooted in nested esbuild <=0.24.2 (GHSA-67mh-4wv8-2f99). The top-level esbuild is 0.25.12, but the nested dependency remains vulnerable. No override, downgrade or forced audit fix has been applied. Resolve or explicitly document the development-tool exposure and validate migration generation; do not claim a clean audit.
+
+Read-only inspection found PostgreSQL 16.13 tools and port 55432 unoccupied at that moment. The vendor version table lists 16.16 as current for major 16; do not silently upgrade a shared installation or claim 16.13 is current. Prefer an isolated project-local loopback cluster with fictional fixtures; evaluate patch handling before release. No existing database was inspected or changed. No credentials were created by this work.
+
+The existing development server was last confirmed on port 3000 before this ticket; check live state rather than assume it is still running. The user's ticket-branch/PR/CI/merge workflow remains authorized. This WIP checkpoint is not an accepted feature or a reason to merge LW-003.
+
 ## Current ticket: LW-002 design complete
 
 December 12, 2026: completed all three design criteria. LW-003 is Ready; LW-004 onward remain Planned. This entry supersedes older current/next-ticket statements below.
