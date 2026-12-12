@@ -133,6 +133,19 @@ The user added these items to the MVP and answered scoping questions on December
 
 Explicit changes to existing tickets: LW-021 now depends on LW-039–041 and its hardening covers external signing links, filed email and imports. LW-022 retention and legal holds cover contract records and filed correspondence (new LW-036 and LW-040 dependencies). LW-025's end-to-end gate adds the contract and import flows and depends on LW-036–041. Milestones M3 and M4 gain the new tickets. The blueprint, access policy and threat model (T17–T21) record the new boundaries.
 
+## Scope amendment — December 12, 2026: concurrent matter editing
+
+The user asked that people working on a matter must not accidentally overwrite each other's changes by being in the record at the same time. Before this amendment, LW-008 and LW-009 required only conflict protection: a save based on an out-of-date record is refused. That prevents silent overwrites but still lets two people spend time editing the same thing, and only the second learns of it when their save is refused. Nothing stopped a second editor or showed who was editing.
+
+The user chose both recommendations:
+
+- **While someone edits:** everyone with access can still read the whole matter. Locking is per section (for example details, status and next action, dates, financials or an attorney update): the section being edited shows who is editing and is read-only to others, and other sections stay editable, so a paralegal can add a deadline while an attorney writes an update. Tradeoffs: a whole-matter lock is simpler but blocks routine work during long edits; warning without blocking interrupts least but still wastes redone work.
+- **When a lock ends:** on save, cancel, closing the page or 5 minutes without activity. The matter's responsible attorney or an attorney delegated control may take over sooner; the editor is told, and their unsaved changes are kept as a private draft for them to review, neither applied nor discarded. Tradeoffs: a timeout alone can make urgent work wait up to 5 minutes; letting anyone take over reintroduces the interruption the lock exists to prevent.
+
+Design defaults recorded with the decision (not user decisions): locks are enforced by the server, not only the screen, and are tenant-scoped; the stale-save check stays underneath the lock on every write path, because a lock cannot cover two tabs of one person, bulk updates, imports, voice and AI proposals, integrations or a lock that lapsed while someone was typing; lock and presence information is visible only to people who can already access the matter, so it never reveals a restricted matter; takeovers are audited.
+
+Explicit changes: LW-008 acceptance_3 (service enforcement and tests) and LW-009 acceptance_2 (what people see) were amended. LW-012 and LW-027 already require concurrent-edit and current-version checks and are unchanged. Counts remain 41 tickets and 123 criteria; no ticket was added, renumbered or re-prioritized, no dependency changed and no status changed.
+
 ## Process amendment — December 12, 2026: documentation standard
 
 The user directed that the project needs "documentation for everything, including user instructions." Before this amendment the Definition of Done said only that documentation is current, no ticket owned end-user documentation and the pilot gate had no documentation check. Recorded changes:
