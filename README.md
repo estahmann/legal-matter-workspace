@@ -12,8 +12,9 @@ The [replacement development plan R1](legal-workspace/DEVELOPMENT_PLAN.md), [pro
 cd legal-workspace
 npm ci
 npm run check
+npm run test:db   # needs the local database cluster; see legal-workspace/README.md
 ```
 
 Use Node 24. The check command verifies formatting across this repository, lint, strict types, a production build and the HTTP smoke test. The test launches its own temporary production server and closes it afterward. It does not use or stop the development server on port 3000.
 
-The GitHub workflow in .github/workflows/ci.yml is prepared locally and runs the same npm ci and npm run check sequence. Ticket branch publication is now authorized; CI results must be checked before merging each pull request.
+The GitHub workflow in .github/workflows/ci.yml runs npm ci, a dependency audit and registry-signature verification, npm run check, a schema-to-migration drift check and the real-database isolation tests (npm run test:db) against a disposable PostgreSQL 16 container. Every pull request must pass it before merging.

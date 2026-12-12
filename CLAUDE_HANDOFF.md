@@ -1,0 +1,69 @@
+# Claude handoff — December 12, 2026
+
+Continue this project as the senior full-stack developer and product architect. This is an execution handoff; inspect live files and Git state before making changes, then continue the current ticket. Do not restart the project or rebuild finished work.
+
+## Workspace and required reading
+
+- Git root: /Users/elisabethstahmann/Development/legal-matter-workspace
+- Next.js app/npm root: legal-workspace/ beneath the Git root.
+- Repository: https://github.com/estahmann/legal-matter-workspace
+- Read root AGENTS.md, then legal-workspace/AGENTS.md, README.md, PROJECT_OVERVIEW.md, ARCHITECTURE.md, DEVELOPMENT_PLAN.md, DEVELOPMENT_STATUS.md, docs/blueprint.md, docs/tickets.csv, docs/decisions/_.md and docs/security/_.md.
+- Original ZIP is unusable. User authorized replacement plan R1: 35 LW tickets/105 criteria. Do not recover/reinvent the old backlog, renumber tickets or mark unverified criteria complete.
+
+## Current state
+
+LW-001 merged via PR #19 and LW-002 via PR #20, both after hosted CI passed. LW-003 (PostgreSQL tenant and membership foundation) is Done on codex/lw-003-tenant-database with all three criteria evidenced in legal-workspace/DEVELOPMENT_STATUS.md; it merges to main only after hosted CI passes. Verify its pull request and merge state with gh and git rather than assuming. LW-004 is Ready; all other tickets remain Planned.
+
+Implemented by LW-003: a dedicated loopback-only PostgreSQL 16 cluster in .local/postgres16 (port 55432, generated credentials in a mode-600 secrets.env, never printed); reviewed Drizzle migrations; roles lw_migrator (owner), lw_app (runtime: not superuser, owner or BYPASSRLS) and lw_identity (sign-in bootstrap, no tenant-domain grants); forced row-level security keyed to app.current_tenant_id(), which is NULL unless the transaction's user has an active membership in the requested tenant; lib/db/tenant-context.ts withTenantContext; a fictional two-tenant seed; and 24 real-database isolation tests (npm run test:db). ARCHITECTURE.md lists the rules every new tenant-domain table must follow. The drizzle-kit esbuild advisory is resolved by a scoped npm override; npm audit reports 0 vulnerabilities. CI gates on audit, registry signatures, npm run check, schema/migration drift and the database tests.
+
+## Next: LW-004 independent sign-in and MFA
+
+1. Check current Better Auth documentation and pin a stable version before writing code. Keep npm audit clean; CI now fails on moderate or higher advisories.
+2. A verified server session supplies the user ID passed to withTenantContext. Never accept a user ID from request input; the requested tenant may be user-selected because the database verifies membership.
+3. Decide and document how Better Auth's user model maps to identity.users. Its own tables need reviewed migrations in the identity schema, forced RLS and grants to lw_identity only. Consider narrowing lw_identity's table-wide membership read to a function returning one user's memberships.
+4. Cover success, expired/replayed tokens, abuse limits and session revocation in tests. No public test-identity route or authentication bypass.
+
+## Pending product requests (not yet in the backlog)
+
+On December 12, 2026 the user asked for two additional MVP items: (a) e-signature and contract forms that help get contracts signed and stored, and (b) a migration tool that makes it easy to move from another legal management system. Neither is a ticket yet. Clarify scope with the user (signers inside/outside the department, provider versus self-hosted signing, what "contract forms" covers, source systems and data scope for migration), then add them as new ticket IDs from LW-036 with an explicit amendment note. Do not renumber or fold them into existing tickets. Paid provider accounts need explicit approval. Importing real department data stays gated by verified controls and an explicit pilot decision.
+
+## Quality bar (user direction, December 12, 2026)
+
+Make decisions as a senior product architect and record tradeoffs. No sloppy code: self-review before presenting, no unchecked casts, no string-built SQL even in tests, no unneeded privileges. The app must be professional-grade for attorneys and legal staff. Every automated gate must pass before work is called done; never claim formal compliance without evidence. Ask the user about decisions that are genuinely theirs.
+
+## Settled product and access rules
+
+The product is an independent in-house legal workspace: capture more information while asking attorneys to do less. Browser/PWA is core; Microsoft/Google integrations and Outlook add-in are optional. Matter progress, urgency and risk are separate. Original attorney narrative, structured facts and executive reporting are separate linked layers. AI/voice suggestions require review/confirmation; no fabricated facts or legal conclusions.
+
+Login decision for LW-004: self-hosted Better Auth, invitation-based independent email/password plus authenticator MFA/recovery. No Microsoft/Google account required. Optional social/SSO flows stay disabled until assurance, account linking, tenant mapping and revocation are tested; Better Auth credential MFA defaults do not automatically gate social login.
+
+Authoritative details are in docs/security/access-policy.md:
+
+- Roles include attorney, paralegal, legal administrative staff, Legal Administrator and leadership.
+- Legal Administrator defaults to all matters within their tenant unless a controlling attorney restricts them. Attorney exclusions override ordinary roles/grants and cannot be self-removed.
+- Paralegals default only to matters assigned with an attorney. Broader access needs an explicit authorized attorney/Legal Administrator grant.
+- Paralegal matter assignment grants NO billing access. Billing needs its own scoped assignment, independently revocable.
+- Legal Administrator always retains invoice-processing and in-house/outside-counsel handoff access, including an explicit narrow operational view for otherwise restricted matters; this does not expose all restricted narratives/documents.
+- Matters, invoices and counsel handoffs retain an explicit responsible in-house attorney. No cross-tenant administrator access.
+- AI updates are LW-026; LW-027 covers dictating narratives AND proposed field edits, tasks and calendar changes. Show transcript, before/after values, exact dates/timezones; resolve ambiguous people/dates; confirm before saving. No raw audio retained by default.
+
+## Tooling and Git workflow
+
+Use Node 24. Machine-local runtime exists at the Git root's .local/node24 and is ignored. From the app folder:
+
+```sh
+export PATH="$PWD/../.local/node24/node_modules/.bin:$PATH"
+export NEXT_TELEMETRY_DISABLED=1
+npm ci
+npm run check
+npm run db:cluster -- start   # local PostgreSQL; does not start after reboot
+npm run test:db
+```
+
+check runs formatting, lint, strict types, production build and HTTP smoke tests; it needs no database. test:db resets, migrates and seeds legal_workspace_test, then runs the isolation tests as the restricted roles. Refresh library documentation before using APIs; installed Next.js also includes docs under node_modules/next/dist/docs/.
+
+One codex/lw-NNN-description branch per ticket. The user explicitly authorized ticket commits/pushes, PRs and merges to main AFTER passing relevant local and hosted CI checks. Do not push feature changes directly to main or merge incomplete work. Preserve original-repository/README.md and existing history. No force push, destructive reset or deletion. External deployment, purchases and paid accounts still require approval.
+
+GitHub connector returned 403 creating PRs; authenticated gh CLI works outside restricted execution. Use structured PR bodies or a temporary file with gh --body-file. Verify actual branch/head/check/merge state, not assumptions from this handoff.
+
+The app remains a public foundation page at http://127.0.0.1:3000 when its development server is running. On December 12 the server was restarted detached (log: .local/dev-server.log) after the previous instance exited with an earlier agent session. Verify liveness and keep it running; never assume a recorded PID is valid or stop an unknown port owner. The user wants a polished attorney home and spreadsheet-style matters later, not a claim those screens exist today.

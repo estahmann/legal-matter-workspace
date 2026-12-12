@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797096313323,
+      "tag": "0000_tenant_identity_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797096317925,
+      "tag": "0001_tenant_context_and_rls",
+      "breakpoints": true
+    }
+  ]
+}

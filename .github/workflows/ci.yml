@@ -11,12 +11,29 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: legal-workspace
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+    services:
+      # Disposable PostgreSQL 16 for the LW-003 tenant isolation tests. Bound
+      # to the runner's loopback; destroyed with the job. Its bootstrap password
+      # protects nothing outside this ephemeral container.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: lw_admin
+          POSTGRES_PASSWORD: ci-ephemeral-admin
+          POSTGRES_DB: postgres
+        ports:
+          - 127.0.0.1:55432:5432
+        options: >-
+          --health-cmd "pg_isready -U lw_admin"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,4 +44,32 @@ jobs:
           cache: npm
           cache-dependency-path: legal-workspace/package-lock.json
       - run: npm ci
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=moderate
+      - name: Registry signature verification
+        run: npm audit signatures
       - run: npm run check
+      - name: Schema matches reviewed migrations
+        run: |
+          npx drizzle-kit generate --name=drift-check
+          if [ -n "$(git status --porcelain -- db/migrations)" ]; then
+            echo "lib/db/schema.ts has changes without a committed migration." >&2
+            git status --porcelain -- db/migrations >&2
+            exit 1
+          fi
+      - name: Generate per-run database role passwords
+        run: |
+          for name in MIGRATOR APP IDENTITY; do
+            value="$(openssl rand -hex 24)"
+            echo "::add-mask::$value"
+            echo "LW_DB_${name}_PASSWORD=$value" >> "$GITHUB_ENV"
+          done
+      - name: Real-database tenant isolation tests
+        env:
+          LW_DB_HOST: 127.0.0.1
+          LW_DB_PORT: "55432"
+          LW_DB_ADMIN_USER: lw_admin
+          LW_DB_ADMIN_PASSWORD: ci-ephemeral-admin
+        run: |
+          npm run db:provision
+          npm run test:db
