@@ -56,7 +56,7 @@ Reuse LW-026 review controls and the same server-side authorization/validation s
 
 ## Integrations and boundaries
 
-MVP: independent internal calendar plus optional Microsoft and Google calendar adapters. Optional account-provider login and enterprise SSO must not remove independent account support. Expansion: Outlook/Gmail, Teams/Slack/Zoom, SharePoint/Drive/Box/Dropbox/iManage/NetDocuments, DocuSign/Adobe Acrobat Sign, and court-provider evaluation including PACER, CourtListener, UniCourt and Docket Alarm. A provider list is planned scope, not a claim of available APIs, licenses or compatibility.
+MVP: independent internal calendar plus optional Microsoft and Google calendar adapters. E-signature is built in for the MVP (LW-039); a customer may connect a signature provider it selects and pays for, such as DocuSign or Adobe Acrobat Sign, through an optional adapter. Optional account-provider login and enterprise SSO must not remove independent account support. Expansion: Outlook/Gmail, Teams/Slack/Zoom, SharePoint/Drive/Box/Dropbox/iManage/NetDocuments and court-provider evaluation including PACER, CourtListener, UniCourt and Docket Alarm. A provider list is planned scope, not a claim of available APIs, licenses or compatibility.
 
 Adapters need explicit consent, least privilege, server-side secret/token storage, source IDs, idempotency, conflict policy, backoff, health and revocation. Never ingest an entire mailbox implicitly. Notifications, search and executive totals must not leak restricted matter content.
 
@@ -70,12 +70,26 @@ No confidential or real client information is allowed during development. A work
 
 Browser-first on Windows, macOS and ChromeOS, with responsive tablet/mobile views and an installable desktop PWA where supported. Computer-login startup is optional and user-configured; no universal startup mechanism is assumed. Native apps are P2. Confidential offline caching is disabled by default until separately designed and validated.
 
-P0 covers foundation, independent auth/MFA and SSO path, data isolation, home, matters, tasks/deadlines, calendar and its two optional adapters, original updates, basic documents/counsel/financial inputs for reporting, configuration/intake, reporting, PWA and security/operational controls. P1 adds AI, voice, email, meeting preparation, dockets, collaboration, Outlook add-in, extension and integration catalog. P2 evaluates native apps, advanced analytics and automation.
+P0 covers foundation, independent auth/MFA and SSO path, data isolation, home, matters, tasks/deadlines, calendar and its two optional adapters, original updates, basic documents/counsel/financial inputs for reporting, configuration/intake, reporting, the Contracts area (repositories, request intake and templates, renewals and reporting, built-in e-signature), matter and contract correspondence, data migration, PWA and security/operational controls. P1 adds AI, voice, automated email capture, meeting preparation, dockets, collaboration, Outlook add-in, extension and integration catalog. P2 evaluates native apps, advanced analytics and automation.
 
 ## Acceptance and evidence
 
-The ticket CSV defines 35 new tickets with three numbered criteria each. Record evidence by LW-ID and criterion, not by subjective completion estimates. Usability checks compare representative attorney tasks with a spreadsheet baseline; choose numeric targets before testing. Security tests include same-tenant ethical-wall exclusions, cross-tenant requests and revocation. Source-to-report traceability and provider-outage resilience are release requirements. Mock contracts support local development but do not establish live provider success.
+The ticket CSV defines 41 tickets (35 at creation plus LW-036–041 from the December 12, 2026 contracts amendment) with three numbered criteria each. Record evidence by LW-ID and criterion, not by subjective completion estimates. Usability checks compare representative attorney tasks with a spreadsheet baseline; choose numeric targets before testing. Security tests include same-tenant ethical-wall exclusions, cross-tenant requests and revocation. Source-to-report traceability and provider-outage resilience are release requirements. Mock contracts support local development but do not establish live provider success.
 
 ## LW-002 design decisions and role amendments
 
 The [data ADR](decisions/001-postgresql-orm.md), [identity ADR](decisions/002-identity.md), [access policy](security/access-policy.md) and [threat model](security/threat-model.md) now refine this blueprint. All roles use independent invite-based login with MFA. Legal Administrator defaults to all tenant matters unless an authorized attorney excludes them, while standing invoice-processing/counsel-handoff access remains through a minimal operational view. Paralegals see assigned attorney-linked matters unless explicitly granted broader access and need a separate billing assignment. Matters, invoices and handoffs retain a responsible in-house attorney. Ordinary matter restrictions do not disappear during handoff. No runtime control is established by these documents.
+
+## Contracts area, e-signature and migration — amendment, December 12, 2026
+
+User-approved MVP scope, tracked as LW-036–041. A separate Contracts area holds customer and vendor contract databases and outside counsel retainer agreements. It is an area of the same application, sharing the tenant isolation, authorization, document and audit services used for matters.
+
+Flow: a business requester submits a contract request; legal triages it and drafts from an approved template; the draft is reviewed and signed by internal and external parties; the sealed, executed agreement is stored with its key dates; notice, expiry and renewal dates create tasks and calendar reminders; and reports cover renewals, value and spend, status and workload, terms and obligations, and addenda/amendments. Addenda and amendments link to their parent agreement. Nothing is sent, signed, renewed or terminated without an explicit human action.
+
+E-signature is built in. Signing records evidence (consent to electronic records, intent, signer attribution, a tamper-evident seal and an audit certificate) rather than asserting legal conclusions; enforceability statements require qualified legal review. A customer may instead connect a provider it selects and pays for through an adapter.
+
+Correspondence: users explicitly file emails relevant to a matter or contract and send templated emails after previewing them. There is no mailbox-wide sync in the MVP; connected-mailbox work capture remains LW-028.
+
+Migration: a guided import uses the prior system's API where one exists, otherwise mapped CSV files, with validation, dry run, error report and batch undo. Development uses fictional exports; importing real department data requires the LW-025 pilot decision.
+
+Sales and Procurement may receive read-only access to customer or vendor contracts respectively, granted by the Legal Administrator; they never see matters, narratives, retainers or correspondence. Details are in the [access policy](security/access-policy.md).

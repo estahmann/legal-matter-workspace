@@ -1,6 +1,10 @@
 # Development status — December 12, 2026
 
-## Current ticket: LW-003 complete
+## Backlog amendment: contracts, e-signature and migration
+
+December 12, 2026, branch codex/lw-036-contracts-esign-migration-plan. Planning only; no application code changed. The user added a Contracts area, contract forms, built-in e-signature, matter and contract correspondence and a data-migration tool to the MVP, and answered the scoping questions recorded in DEVELOPMENT_PLAN.md. Added LW-036–041 (P0, Planned) and recorded explicit amendments to LW-021, LW-022 and LW-025. The backlog now has 41 tickets and 123 criteria. A script verified contiguous IDs, resolvable dependencies, an acyclic dependency graph, milestone ordering and that no P0 ticket depends on lower-priority work. Updated the blueprint, access policy (business viewers, requesters and external signers) and threat model (T17–T21). LW-004 remains the next Ready ticket; no criterion's completion status changed.
+
+## LW-003 complete
 
 December 12, 2026, branch codex/lw-003-tenant-database (continuing checkpoint 7f40942). All three criteria have local evidence below. Hosted CI results are recorded on the pull request, which merges only after they pass. LW-004 is now Ready; all later tickets remain Planned.
 

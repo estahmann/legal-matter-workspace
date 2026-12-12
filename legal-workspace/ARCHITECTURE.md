@@ -22,6 +22,8 @@ The browser/PWA, spreadsheet views, reports and eventual Outlook add-in must sha
 
 LW-027 voice commands depend on LW-026 proposal controls. Treat transcription and command interpretation as input adapters producing a reviewable proposal; do not let a transcription callback write directly to matter, task or calendar storage. Reuse typed-edit services with authorization, validation, version checks and audit attribution at commit. Store any retained transcript as protected source material, exclude it from diagnostics, and retain no raw audio by default. No voice provider or browser API is selected in this planning amendment.
 
+The Contracts area (LW-036–041) is another area of the same application over shared tenant, authorization, document and audit services. E-signature providers, inbound and outbound mail, and migration connectors are optional adapters behind interfaces; built-in signing and CSV import work with none configured. Business contract viewers, contract requesters and external signers are new principals that receive minimal projections, never full matter or contract objects.
+
 ## LW-001 implemented quality baseline
 
 The canonical Git root is the parent legal-matter-workspace directory; this app stays in legal-workspace/ so development paths remain stable. Original history/origin are retained, and original-repository/README.md preserves the original source. Runtime, build outputs, generated types and private env files are ignored, with .env.example explicitly included.

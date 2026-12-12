@@ -8,7 +8,7 @@ Continue this project as the senior full-stack developer and product architect. 
 - Next.js app/npm root: legal-workspace/ beneath the Git root.
 - Repository: https://github.com/estahmann/legal-matter-workspace
 - Read root AGENTS.md, then legal-workspace/AGENTS.md, README.md, PROJECT_OVERVIEW.md, ARCHITECTURE.md, DEVELOPMENT_PLAN.md, DEVELOPMENT_STATUS.md, docs/blueprint.md, docs/tickets.csv, docs/decisions/_.md and docs/security/_.md.
-- Original ZIP is unusable. User authorized replacement plan R1: 35 LW tickets/105 criteria. Do not recover/reinvent the old backlog, renumber tickets or mark unverified criteria complete.
+- Original ZIP is unusable. User authorized replacement plan R1: 41 LW tickets/123 criteria after the December 12 contracts amendment (LW-036–041). Do not recover/reinvent the old backlog, renumber tickets or mark unverified criteria complete.
 
 ## Current state
 
@@ -23,9 +23,9 @@ Implemented by LW-003: a dedicated loopback-only PostgreSQL 16 cluster in .local
 3. Decide and document how Better Auth's user model maps to identity.users. Its own tables need reviewed migrations in the identity schema, forced RLS and grants to lw_identity only. Consider narrowing lw_identity's table-wide membership read to a function returning one user's memberships.
 4. Cover success, expired/replayed tokens, abuse limits and session revocation in tests. No public test-identity route or authentication bypass.
 
-## Pending product requests (not yet in the backlog)
+## Contracts amendment (December 12, 2026)
 
-On December 12, 2026 the user asked for two additional MVP items: (a) e-signature and contract forms that help get contracts signed and stored, and (b) a migration tool that makes it easy to move from another legal management system. Neither is a ticket yet. Clarify scope with the user (signers inside/outside the department, provider versus self-hosted signing, what "contract forms" covers, source systems and data scope for migration), then add them as new ticket IDs from LW-036 with an explicit amendment note. Do not renumber or fold them into existing tickets. Paid provider accounts need explicit approval. Importing real department data stays gated by verified controls and an explicit pilot decision.
+The user added a Contracts area (customer and vendor contract databases with reporting), contract request intake and templates, built-in e-signature with optional customer-selected providers, matter and contract correspondence, and a data-migration tool to the MVP as LW-036–041 (P0, Planned). Their scoping answers are recorded in legal-workspace/DEVELOPMENT_PLAN.md (scope amendment section), the access policy (business viewers, requesters, external signers) and threat model T17–T21. Legal-role access to contracts extends the matter defaults as a design default to confirm with the user during LW-036. Paid provider accounts still need explicit approval, and importing real department data stays gated by LW-025.
 
 ## Quality bar (user direction, December 12, 2026)
 
