@@ -11,6 +11,7 @@
     "format": "prettier --config ../.prettierrc.json --ignore-path ../.prettierignore --write ..",
     "format:check": "prettier --config ../.prettierrc.json --ignore-path ../.prettierignore --check ..",
     "test": "node --test tests/smoke.test.mjs",
+    "docs:check": "tsx scripts/docs/check-docs.ts",
     "test:db": "tsx scripts/db/reset.ts --database=test && tsx scripts/db/migrate.ts --database=test && tsx scripts/db/seed.ts --database=test && node --import tsx --test \"tests/db/*.test.ts\"",
     "db:cluster": "bash scripts/db/cluster.sh",
     "db:provision": "tsx scripts/db/provision.ts",
@@ -19,7 +20,7 @@
     "db:seed": "tsx scripts/db/seed.ts",
     "db:setup": "tsx scripts/db/provision.ts && tsx scripts/db/migrate.ts && tsx scripts/db/seed.ts",
     "db:reset": "tsx scripts/db/reset.ts",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test"
+    "check": "npm run format:check && npm run docs:check && npm run lint && npm run typecheck && npm run build && npm test"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

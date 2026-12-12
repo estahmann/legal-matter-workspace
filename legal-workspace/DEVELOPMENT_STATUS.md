@@ -1,5 +1,27 @@
 # Development status — December 12, 2026
 
+## Process amendment: documentation standard
+
+December 12, 2026, branch codex/lw-docs-user-guide-standard (from main at 90a8839). This is process work, not a ticket. The user directed: "we need documentation for everything, including user instructions." Before this change the Definition of Done said only "documentation is current", no ticket owned end-user documentation and the LW-025 pilot gate had no documentation check.
+
+Changes:
+
+- DEVELOPMENT_PLAN.md ticket execution rules now list the documentation each ticket owes: task-based end-user instructions by role (Legal Administrator tasks included) with a "What's new" entry, README runbooks, ARCHITECTURE.md and ADRs, security documents when controls change, and status evidence. The plan records the change as a process amendment. legal-workspace/AGENTS.md and the root AGENTS.md state that a ticket is not Done without its documentation, including user instructions.
+- Added docs/documentation-standard.md for contributors: what each ticket owes and where it lives, writing and accessibility rules, the task page template, the "What's new" format, a pull request checklist and a coverage plan that maps ticket areas to guide pages and roles. The coverage plan is labelled a planning aid; tickets.csv still governs scope.
+- Added docs/user-guide/README.md for end users, organized by the access policy's role names (five legal roles; Customer contract viewer, Vendor contract viewer, Contract requester and External signer). It describes only what exists. Nobody can sign in yet, so every role states that it has no tasks yet. It contains no ticket IDs and presents no planned feature as available.
+- **LW-025 acceptance_3 amended**, in the same way as the contracts amendment. It now begins: "Complete security/restore and device checks and a documentation check confirming that the role-based user guide covers every pilot flow and matches the released screens; …". The rest of the criterion is unchanged.
+- Added npm run docs:check (scripts/docs/check-docs.ts) to npm run check and therefore to CI. It fails on missing relative link or image targets, links leaving the repository, images without alt text, non-descriptive link text, bare-URL link text and user-guide links outside docs/user-guide/. Fenced and inline code are ignored. Heading anchors, external URLs and label accuracy are not checked; the pull request checklist covers those.
+- Recorded the open product decision of how end users read the guide in DEVELOPMENT_PLAN.md with a recommendation and asked the user. The user chose the recommendation: Markdown in docs/user-guide/ is the single source of truth, shown in an in-app Help area to signed-in users once the application shell (LW-007) exists, with optional PDF export.
+- The user also decided two LW-004 policies, recorded ahead of that ticket: sessions end after 8 hours in total or 30 minutes of inactivity, and a Legal Administrator may reset another person's two-step verification after they lose both their authenticator and recovery codes. The access policy and threat model T05 now state the conditions.
+
+Verification:
+
+- Backlog: a validation script parsed tickets.csv with a CSV parser and confirmed the header, 41 tickets with contiguous IDs, 123 non-empty criteria, resolvable dependencies, no cycles, LW-001 to LW-003 Done, only LW-004 Ready, all others Planned, agreement with the plan's backlog table, and that the only field differing from main is LW-025 acceptance_3.
+- docs:check: 16 Markdown files, 72 links, 0 problems. npm run check passed on Node 24.24.0: formatting, docs:check, lint, strict types, production build and 4 smoke tests. A temporary probe page in docs/user-guide/ containing planted violations produced all 8 expected findings (non-descriptive text, missing page, developer-document link, external link, empty alt text, missing image, bare-URL text and the URL's external link) and ignored links inside inline code and a fenced block. The probe was then removed.
+- Workflow evidence for the previous checkpoint: LW-003 merged through PR #21 as becd029 and the contracts amendment through PR #22 as 90a8839, each after both hosted Application checks passed; main CI passed on 90a8839.
+
+No application code, ticket status, ticket count or dependency changed. Counts remain 41 tickets and 123 criteria. LW-004 remains the next Ready ticket.
+
 ## Backlog amendment: contracts, e-signature and migration
 
 December 12, 2026, branch codex/lw-036-contracts-esign-migration-plan. Planning only; no application code changed. The user added a Contracts area, contract forms, built-in e-signature, matter and contract correspondence and a data-migration tool to the MVP, and answered the scoping questions recorded in DEVELOPMENT_PLAN.md. Added LW-036–041 (P0, Planned) and recorded explicit amendments to LW-021, LW-022 and LW-025. The backlog now has 41 tickets and 123 criteria. A script verified contiguous IDs, resolvable dependencies, an acyclic dependency graph, milestone ordering and that no P0 ticket depends on lower-priority work. Updated the blueprint, access policy (business viewers, requesters and external signers) and threat model (T17–T21). LW-004 remains the next Ready ticket; no criterion's completion status changed.

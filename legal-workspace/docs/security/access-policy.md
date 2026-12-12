@@ -36,6 +36,16 @@ The Legal Administrator can always process invoices and manage these handoffs wi
 
 A paralegal assigned to a matter receives no automatic invoice, financial, billing-report or handoff-operation access. Billing is a separate capability granted explicitly by an authorized attorney or the Legal Administrator for named matters or an expressly defined portfolio. Revoking billing leaves the user's ordinary matter assignment intact; removing matter assignment does not silently preserve ordinary matter access through billing. An explicit broader billing-only grant may remain only within its recorded scope and must not expose unrelated narratives/documents. Attorney exclusions still override paralegal grants; the standing restricted-matter operational exception belongs only to the Legal Administrator.
 
+## Two-step verification reset — user decision, December 12, 2026
+
+When a person has lost both their authenticator and their recovery codes, a Legal Administrator may reset that person's two-step verification. LW-004 implements and tests these conditions:
+
+- A Legal Administrator can never reset their own two-step verification. A locked-out Legal Administrator needs another Legal Administrator in the same tenant or, failing that, the documented operator procedure.
+- Two-step verification belongs to the person's single global identity, so a reset affects every tenant they belong to. A Legal Administrator may therefore reset it only for a person whose active memberships are all in the administrator's own tenant. Anyone else, such as a consultant who is a member of two departments, uses the operator procedure. This boundary is a design default that keeps one tenant's administrator from lowering assurance in another tenant.
+- A reset removes the person's authenticator and recovery codes and ends all their sessions. It does not change their password, roles, memberships or matter grants, and it never shows the administrator a password, secret, code or sign-in link.
+- The person must sign in with their own password and set up a new authenticator before reaching any protected data.
+- Each reset is audited (actor, person, tenant and time), and the person is notified at their account email.
+
 ## Contracts area, business viewers and external signers — user decisions, December 12, 2026
 
 Contracts (customer, vendor and outside counsel retainer agreements, with their addenda and amendments) are confidential tenant records governed like matters. Every contract retains a responsible in-house attorney. Tickets LW-036–041.
