@@ -448,6 +448,43 @@ describe("sign-in and two-step verification", () => {
     };
   });
 
+  test("turning on two-step verification ends sessions that used the password alone", async () => {
+    const other = "parker.lane@harborview.example.test";
+    await createInvitation(
+      app.db,
+      averyAtHarborview,
+      { email: other, displayName: "Parker Lane", roles: ["paralegal"] },
+      { mailer, baseUrl },
+    );
+    await acceptInvitationWithNewAccount(identity.db, {
+      token: linkToken(lastEmailTo(other).text, "/invitation"),
+      displayName: "Parker Lane",
+      password,
+    });
+    const deviceA = new Browser();
+    const deviceB = new Browser();
+    for (const device of [deviceA, deviceB]) {
+      const result = await signInWithPassword(deps, {
+        email: other,
+        password,
+        headers: device.headers(),
+      });
+      assert.equal(result.outcome.kind, "setup_required");
+      device.apply(result.headers);
+    }
+    const started = await beginTwoFactorSetup(deps, { password, headers: deviceA.headers() });
+    if (started.outcome.kind !== "started") assert.fail(started.outcome.kind);
+    deviceA.apply(started.headers);
+    const finished = await finishTwoFactorSetup(deps, {
+      code: totp(started.outcome.totpUri),
+      headers: deviceA.headers(),
+    });
+    assert.equal(finished.outcome.kind, "enabled");
+    deviceA.apply(finished.headers);
+    assert.equal((await verifySession(deps, deviceA.headers()))?.twoFactorEnabled, true);
+    assert.equal(await verifySession(deps, deviceB.headers()), null, "device B is signed out");
+  });
+
   test("signing in again needs the password and then an authenticator code", async () => {
     const browser = await signInFully(member);
     const session = await verifySession(deps, browser.headers());

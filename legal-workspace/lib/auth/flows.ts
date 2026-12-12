@@ -11,7 +11,7 @@
  * Outcomes never reveal whether an email address has an account.
  */
 import { isAPIError } from "better-auth/api";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { sessions } from "../db/schema";
 import type { RuntimeDatabase } from "../db/tenant-context";
 import { claimAuthenticatorCode } from "../identity/authenticator-codes";
@@ -36,6 +36,17 @@ export interface FlowResult<T> {
 
 function done<T>(outcome: T, headers: Headers | null = null): FlowResult<T> {
   return { outcome, headers };
+}
+
+/** Request headers carrying the cookies a response just set. */
+function withResponseCookies(request: Headers, response: Headers): Headers {
+  const cookies = response
+    .getSetCookie()
+    .map((line) => line.split(";", 1)[0]?.trim() ?? "")
+    .filter((pair) => pair.includes("="));
+  const next = new Headers(request);
+  next.set("cookie", cookies.join("; "));
+  return next;
 }
 
 function errorCode(error: unknown): string | null {
@@ -272,6 +283,23 @@ export async function finishTwoFactorSetup(
     });
     // The confirming code must not also work for a sign-in moments later.
     await claimAuthenticatorCode(deps.identityDb, response.user.id, code);
+    // Any other session was created with the password alone. Now that the
+    // account requires a code, none of them may count as verified. Better
+    // Auth replaced this session while verifying; ask it which session the
+    // new cookie belongs to, and keep only that one.
+    const current = await deps.auth.api.getSession({
+      headers: withResponseCookies(input.headers, headers),
+    });
+    await deps.identityDb
+      .delete(sessions)
+      .where(
+        current === null
+          ? eq(sessions.userId, response.user.id)
+          : and(
+              eq(sessions.userId, response.user.id),
+              ne(sessions.id, current.session.id),
+            ),
+      );
     await recordSecurityEvent(
       deps.identityDb,
       "two_factor_enabled",
