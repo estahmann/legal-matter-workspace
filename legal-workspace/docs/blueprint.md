@@ -75,3 +75,7 @@ P0 covers foundation, independent auth/MFA and SSO path, data isolation, home, m
 ## Acceptance and evidence
 
 The ticket CSV defines 35 new tickets with three numbered criteria each. Record evidence by LW-ID and criterion, not by subjective completion estimates. Usability checks compare representative attorney tasks with a spreadsheet baseline; choose numeric targets before testing. Security tests include same-tenant ethical-wall exclusions, cross-tenant requests and revocation. Source-to-report traceability and provider-outage resilience are release requirements. Mock contracts support local development but do not establish live provider success.
+
+## LW-002 design decisions and role amendments
+
+The [data ADR](decisions/001-postgresql-orm.md), [identity ADR](decisions/002-identity.md), [access policy](security/access-policy.md) and [threat model](security/threat-model.md) now refine this blueprint. All roles use independent invite-based login with MFA. Legal Administrator defaults to all tenant matters unless an authorized attorney excludes them, while standing invoice-processing/counsel-handoff access remains through a minimal operational view. Paralegals see assigned attorney-linked matters unless explicitly granted broader access and need a separate billing assignment. Matters, invoices and handoffs retain a responsible in-house attorney. Ordinary matter restrictions do not disappear during handoff. No runtime control is established by these documents.

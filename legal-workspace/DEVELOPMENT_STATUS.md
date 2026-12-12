@@ -1,5 +1,17 @@
 # Development status — December 12, 2026
 
+## Current ticket: LW-002 design complete
+
+December 12, 2026: completed all three design criteria. LW-003 is Ready; LW-004 onward remain Planned. This entry supersedes older current/next-ticket statements below.
+
+1. Criterion 1: docs/decisions/001-postgresql-orm.md compares Drizzle/Prisma migrations, transactions, tenant enforcement, testing and operational cost, and selects PostgreSQL/Drizzle with reviewed SQL, restricted runtime credentials and transaction-local tenant context. Observed Homebrew PostgreSQL 16.13 tools; no database/cluster was inspected or changed. Version/driver/policy behavior must be tested in LW-003.
+2. Criterion 2: docs/decisions/002-identity.md compares WorkOS, Auth0 and self-hosted Better Auth, including independent accounts, recovery/MFA, optional Microsoft/Google, SAML/OIDC, tenant mapping and dated vendor pricing sources. Selects Better Auth for local independent invite-based login/TOTP/recovery; no new provider account, package or paid service is required by the decision. It explicitly records that social-login MFA enforcement cannot be assumed from credential-flow defaults.
+3. Criterion 3: docs/security/access-policy.md captures the user's administrator/paralegal/billing decisions, including restricted-matter operational exceptions and responsible attorney accountability. docs/security/threat-model.md maps 16 risks to controls and verification tickets spanning identity/bootstrap, tenant/matter/financial projections, invitations/recovery, source provenance, AI/voice, logs, providers and operations. No security tests are represented as passed merely because a control is documented.
+
+Updated LW-005 and LW-016 criteria for user-authorized role/billing refinements without renumbering tickets or changing 35/105 counts. Updated active plan, blueprint, architecture, overview and agent instructions. No application source, installed dependencies, login or database implementation changed; local validation is formatting, document links, backlog/status/dependency consistency and diff checks, with hosted CI to run on this ticket PR.
+
+Workflow evidence: LW-001 branch codex/lw-001-foundation was committed at 83449ea and merged via PR #19 into main at 0c6045a after both hosted Application checks passed. GitHub connector PR creation returned 403; authenticated GitHub CLI succeeded. LW-002 work is isolated on codex/lw-002-architecture-decisions. Ticket branches/PR merges are authorized; external deployment and paid services are not.
+
 ## Authorized GitHub workflow
 
 December 12, 2026: the user requested a GitHub branch per ticket with integration into main. Adopted codex/lw-NNN-description branches, local checks, ticket branch push, pull request and merge only after required CI passes. LW-001 foundation is being published first; LW-002 research will continue on its own branch. This authorization supersedes earlier blanket restrictions on GitHub pushes, but does not authorize external deployment, purchases or paid accounts. Historical local-only statements below describe the state when their checks were recorded.

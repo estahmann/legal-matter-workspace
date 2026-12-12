@@ -32,3 +32,5 @@ Preferred runtime is Node 24 (.nvmrc); if nvm is installed, nvm install followed
 ## Documentation
 
 PROJECT_OVERVIEW.md: product scope. ARCHITECTURE.md: implemented foundation and planned boundaries. DEVELOPMENT_PLAN.md: active replacement roadmap and next work. docs/blueprint.md: replacement product requirements. docs/tickets.csv: ticket dependencies and acceptance criteria. DEVELOPMENT_STATUS.md: readiness evidence. AGENTS.md: future coding rules.
+
+Architecture decisions and security rules: [data](docs/decisions/001-postgresql-orm.md), [identity/login](docs/decisions/002-identity.md), [role and billing policy](docs/security/access-policy.md), [threat model](docs/security/threat-model.md).
