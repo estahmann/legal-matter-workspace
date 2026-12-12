@@ -1,0 +1,12 @@
+# Machine-local runtime and private configuration
+.local/
+.DS_Store
+.env*
+!.env.example
+*.pem
+*.key
+# Keep common generated files out even if new packages are added.
+**/node_modules/
+**/.next/
+**/coverage/
+*.tsbuildinfo

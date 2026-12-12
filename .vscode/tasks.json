@@ -1,0 +1,136 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Legal Workspace: Start development server",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "dev"],
+      "options": {
+        "cwd": "${workspaceFolder}/legal-workspace",
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node24/node_modules/.bin:${env:PATH}",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        }
+      },
+      "problemMatcher": [
+        {
+          "pattern": {
+            "regexp": "^(?!)$"
+          },
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": ".*next dev.*",
+            "endsPattern": ".*Ready in.*"
+          }
+        }
+      ],
+      "isBackground": true,
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Legal Workspace: Check types",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "typecheck"],
+      "options": {
+        "cwd": "${workspaceFolder}/legal-workspace",
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node24/node_modules/.bin:${env:PATH}",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Legal Workspace: Lint",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "lint"],
+      "options": {
+        "cwd": "${workspaceFolder}/legal-workspace",
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node24/node_modules/.bin:${env:PATH}",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Legal Workspace: Build",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "build"],
+      "options": {
+        "cwd": "${workspaceFolder}/legal-workspace",
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node24/node_modules/.bin:${env:PATH}",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Legal Workspace: Format files",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "format"],
+      "options": {
+        "cwd": "${workspaceFolder}/legal-workspace",
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node24/node_modules/.bin:${env:PATH}",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Legal Workspace: Check formatting",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "format:check"],
+      "options": {
+        "cwd": "${workspaceFolder}/legal-workspace",
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node24/node_modules/.bin:${env:PATH}",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Legal Workspace: Run smoke test (build first)",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "test"],
+      "options": {
+        "cwd": "${workspaceFolder}/legal-workspace",
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node24/node_modules/.bin:${env:PATH}",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Legal Workspace: Run all checks",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "check"],
+      "options": {
+        "cwd": "${workspaceFolder}/legal-workspace",
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node24/node_modules/.bin:${env:PATH}",
+          "NEXT_TELEMETRY_DISABLED": "1"
+        }
+      },
+      "problemMatcher": []
+    }
+  ]
+}
