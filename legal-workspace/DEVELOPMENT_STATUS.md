@@ -1,18 +1,45 @@
 # Development status — December 12, 2026
 
-## Handoff checkpoint: LW-003 in progress
+## Current ticket: LW-003 complete
 
-December 12, 2026: work continued on codex/lw-003-tenant-database. LW-002 was merged through PR #20 at 0dcd22d after both hosted checks passed. Added pinned drizzle-orm 0.45.4, pg 8.23.1, server-only 0.0.1, drizzle-kit 0.31.11, tsx 4.23.15 and @types/pg 8.23.1 to package.json/lockfile. Only dependencies and handoff/status documents changed in this checkpoint.
+December 12, 2026, branch codex/lw-003-tenant-database (continuing checkpoint 7f40942). All three criteria have local evidence below. Hosted CI results are recorded on the pull request, which merges only after they pass. LW-004 is now Ready; all later tickets remain Planned.
 
-No database cluster, credentials, schema, migrations, seed or database tests have been created. None of LW-003's three acceptance criteria is complete. After the dependency additions, npm run check passed on Node 24: formatting, lint, strict types, production build and three HTTP smoke scenarios (four tests including the parent). No database integration/migration behavior is implemented or tested; these checks do not close the audit findings or prove tenant isolation. Resume using ../CLAUDE_HANDOFF.md.
+### Acceptance evidence
 
-Actual npm audit result after installation: four moderate reports in the Drizzle Kit development-tool chain, rooted in nested esbuild <=0.24.2 (GHSA-67mh-4wv8-2f99). The top-level esbuild is 0.25.12, but the nested dependency remains vulnerable. No override, downgrade or forced audit fix has been applied. Resolve or explicitly document the development-tool exposure and validate migration generation; do not claim a clean audit.
+1. Criterion 1 — migrations, constraints, indexes, seed and procedures. db/migrations/0000_tenant_identity_foundation.sql is generated from lib/db/schema.ts and reviewed. It creates the identity and app schemas; identity.users (case-insensitive unique email, format and length checks); app.tenants (unique slug, format checks); app.tenant_memberships (composite primary key, active/revoked status with a revoked_at consistency check, partial index of active memberships by user); and app.business_units (tenant-scoped composite key, tenant-local unique code, composite foreign key requiring a same-tenant lead). db/migrations/0001_tenant_context_and_rls.sql is reviewed custom SQL for context functions, grants and row-level security. scripts/db/seed.ts idempotently seeds two fictional tenants (Harborview Manufacturing and Alderbrook Health Systems legal departments), four users on the reserved .test domain (including one member of both tenants and one revoked membership) and business units that deliberately share the code LIT. README.md "Local database" documents cluster init/start/stop/status, setup, migration, seed, guarded reset, tests and migration authoring.
+2. Criterion 2 — tenant context from a verified membership, failing closed. lib/db/tenant-context.ts withTenantContext validates identifier shape, sets app.user_id and app.tenant_id transaction-locally on the transaction's connection, and requires app.current_tenant_id() to confirm an active membership before the caller's work runs; otherwise it throws a generic TenantContextError and rolls back. app.current_tenant_id() is SECURITY DEFINER with search_path pinned to pg_catalog, pg_temp and schema-qualified references. Row-level security is enabled and forced on all four tables with no PUBLIC policy. Missing, malformed, mismatched, revoked or forged context returns no rows and rejects writes, including when settings are written directly without the helper. Background jobs: no job runner exists yet. Jobs must call withTenantContext with a recorded actor, and a forged actor/tenant job payload is tested and rejected by the same database check.
+3. Criterion 3 — real-database tests. tests/db/tenant-isolation.test.ts runs 24 tests against legal_workspace_test as the actual runtime and identity roles. Coverage: role attributes and ownership; forced RLS on every table; no CREATE, TEMPORARY or policy changes; pinned function search_path; absent, malformed and raw forged context; member, non-member, revoked and live revocation; cross-tenant select, insert, update, delete and tenant reassignment; composite foreign key; tenant-local uniqueness; rollback and committed visibility; reuse of one pooled backend across two tenants with no residual settings; and the identity-role boundary. Result: 24 passed, 0 failed. Mutation check: replacing the business-unit policy with USING (true) and removing the membership check from app.current_tenant_id() produced 14 failures; restoring from migrations returned 24 passes. No production credentials are used. Local passwords are generated per machine; CI generates role passwords per run against an ephemeral container.
 
-Read-only inspection found PostgreSQL 16.13 tools and port 55432 unoccupied at that moment. The vendor version table lists 16.16 as current for major 16; do not silently upgrade a shared installation or claim 16.13 is current. Prefer an isolated project-local loopback cluster with fictional fixtures; evaluate patch handling before release. No existing database was inspected or changed. No credentials were created by this work.
+### Security and supply-chain verification
 
-The existing development server was last confirmed on port 3000 before this ticket; check live state rather than assume it is still running. The user's ticket-branch/PR/CI/merge workflow remains authorized. This WIP checkpoint is not an accepted feature or a reason to merge LW-003.
+- npm audit: 0 vulnerabilities across all dependencies, development tools included. The four moderate findings (GHSA-67mh-4wv8-2f99, nested esbuild 0.18.20 under drizzle-kit → @esbuild-kit/core-utils) are resolved by a scoped package.json override to the already-present esbuild 0.25.12. drizzle-kit's bundled CLI does not load @esbuild-kit, and core-utils uses only esbuild's transform API; its transform and drizzle-kit generation were verified after the override. npm audit fix --force was not used because it would downgrade drizzle-kit to 0.18.1.
+- npm audit signatures: 380 packages have verified registry signatures and 100 have verified attestations.
+- Secret scan: none of the generated password values appear in any tracked or committable file. The cluster data folder, its log, secrets.env (mode 600 in a mode-700 folder) and .env.local are git-ignored. Tooling prints role and database names only.
+- Database roles: lw_app is not superuser, owner or BYPASSRLS and has only CONNECT on the database. lw_identity has no tenant-domain grants. Provisioning disables statement logging for its administrator session so a failed ALTER ROLE cannot write a password to the server log.
+- CI (../.github/workflows/ci.yml) now also gates on npm audit --audit-level=moderate, npm audit signatures, a schema-to-migration drift check and npm run test:db against a disposable postgres:16 service container.
+- npm run check passed locally on Node 24.24.0: formatting, lint, strict types, production build and 4 smoke tests.
 
-## Current ticket: LW-002 design complete
+### Architecture decisions made in this ticket
+
+- business_units is the first tenant-domain table, chosen because business unit is already a planned matter field (LW-008). LW-008 owns extending it through new migrations; this ticket does not fix the matter model.
+- Identity bootstrap: lw_identity can read all memberships and tenants so sign-in can list a user's tenants before tenant context exists. LW-004 should consider narrowing this to a single function returning one user's memberships.
+- The runtime role can see identity rows only for members of the current tenant, including revoked members, for historical attribution.
+- Tenant creation and membership administration are deliberately not runtime grants. Role administration belongs to LW-005/LW-020.
+- Security policies live in reviewed SQL migrations rather than ORM declarations, per ADR-001. Published migrations are append-only. Migration 0001 was corrected before publication and both local databases were rebuilt from the final history.
+
+### Limitations
+
+- This is not a compliance certification. SOC 2 readiness remains a design goal, with its control register in LW-023.
+- RLS cannot protect against a fully compromised runtime that sets context to a genuine member's user ID. Authenticity of the user ID depends on LW-004 server sessions; matter-level authorization and ethical walls are LW-005; audit events are LW-006.
+- Local tools are Homebrew PostgreSQL 16.13, while the vendor lists 16.16 as the current minor; the shared installation was not changed. CI uses the postgres:16 image (current 16.x minor). Patch before any non-fictional data.
+- Local and CI database connections are loopback-only without TLS, and ALTER ROLE transmits the new password to the server, which stores only a SCRAM verifier. Production transport security and hosting are LW-023 decisions.
+- How Better Auth's user model maps to identity.users is an LW-004 decision.
+
+### Local environment
+
+The cluster runs on 127.0.0.1:55432 from ../.local/postgres16 and does not start automatically after a reboot (npm run db:cluster -- start). The development server PID recorded at handoff (77765) had exited, most likely with the earlier agent session; the log showed no crash. It was restarted detached as PID 91785, logging to ../.local/dev-server.log, and http://127.0.0.1:3000 returned 200. Check live state rather than relying on that PID.
+
+## LW-002 design complete
 
 December 12, 2026: completed all three design criteria. LW-003 is Ready; LW-004 onward remain Planned. This entry supersedes older current/next-ticket statements below.
 

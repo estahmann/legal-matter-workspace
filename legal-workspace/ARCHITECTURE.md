@@ -6,7 +6,7 @@ Next.js App Router, React, strict TypeScript, Tailwind CSS, ESLint and npm lockf
 
 ## Planned boundaries (not implemented)
 
-Keep future UI components reusable and service/domain logic separate from UI. Use Next.js server capabilities and route handlers with modular services. PostgreSQL with Drizzle ORM/Kit and node-postgres is selected for development in [ADR-001](docs/decisions/001-postgresql-orm.md). Self-hosted Better Auth with independent invite-based email/password and authenticator MFA is selected in [ADR-002](docs/decisions/002-identity.md), after comparison with WorkOS/Auth0. Drizzle, its driver/tooling and the server-only guard are now installed as an LW-003 work-in-progress checkpoint; no database integration exists yet. Better Auth is not installed, and no external identity service was purchased or account created. Add shadcn/ui, Lucide and TanStack Table when actual UI tickets need them.
+Keep future UI components reusable and service/domain logic separate from UI. Use Next.js server capabilities and route handlers with modular services. PostgreSQL with Drizzle ORM/Kit and node-postgres is selected for development in [ADR-001](docs/decisions/001-postgresql-orm.md). Self-hosted Better Auth with independent invite-based email/password and authenticator MFA is selected in [ADR-002](docs/decisions/002-identity.md), after comparison with WorkOS/Auth0. The tenant data boundary is implemented by LW-003; see the section below. Better Auth is not installed, and no external identity service was purchased or account created. Add shadcn/ui, Lucide and TanStack Table when actual UI tickets need them.
 
 Before storing any matters, implement tenant scoping at every data boundary, server-side authorization, matter permissions and ethical walls. Design retention, legal holds, encryption, audit history, residency and AI processing controls explicitly. Do not log confidential narratives or expose secrets to clients. SOC 2 readiness is a design goal, not a certification or implemented control.
 
@@ -35,3 +35,31 @@ Read [ADR-001](docs/decisions/001-postgresql-orm.md), [ADR-002](docs/decisions/0
 User-confirmed roles include attorneys, paralegals, legal administrative staff, Legal Administrator and leadership. Legal Administrator defaults to all tenant matters except explicit attorney exclusions. Paralegals default to matters assigned with an attorney; broad grants require explicit authorization, and billing needs its own assignment. Legal Administrator retains standing billing/invoice and counsel-handoff access even on a restricted matter through a dedicated minimal projection, not a full matter response. Matters, invoices and handoffs retain a responsible in-house attorney. This explicit exception supersedes the original blanket prohibition on default administrative content access.
 
 Identity storage, membership bootstrap and tenant-domain transactions need distinct data boundaries. Never make the authentication adapter a reason to disable all tenant isolation. Optional social/SSO methods remain disabled until their identity mapping, assurance/MFA and revocation gates pass. Authentication is not matter authorization.
+
+## LW-003 tenant data boundary (implemented)
+
+PostgreSQL 16 with Drizzle ORM 0.45, Drizzle Kit 0.31 and node-postgres. Local development uses a dedicated loopback-only cluster in ../.local/postgres16; CI uses a disposable PostgreSQL 16 service container. Procedures are in README.md; tested guarantees and limitations are in DEVELOPMENT_STATUS.md.
+
+| Path                                          | Responsibility                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| lib/db/schema.ts                              | Typed tables: identity.users, app.tenants, app.tenant_memberships, app.business_units                  |
+| db/migrations/0000_tenant_identity_foundation | Generated, reviewed DDL: keys, constraints, indexes                                                    |
+| db/migrations/0001_tenant_context_and_rls     | Reviewed SQL: context functions, grants, forced row-level security                                     |
+| lib/db/tenant-context.ts                      | withTenantContext: transaction-local context verified against an active membership                     |
+| lib/db/pool.ts, lib/db/server.ts              | Runtime pool factory; server-only entry point that accepts lw_app credentials only                     |
+| scripts/db/                                   | Cluster lifecycle, provisioning, migrate, seed and guarded reset (loopback and project databases only) |
+| tests/db/tenant-isolation.test.ts             | Real-database isolation tests run as the actual restricted roles                                       |
+
+Roles: lw_migrator owns objects and runs migrations/seed; lw_app is the only runtime domain role (not superuser, owner or BYPASSRLS; CONNECT only); lw_identity serves sign-in and membership bootstrap and has no tenant-domain grants. The cluster administrator is used only for provisioning and reset.
+
+Request flow: a verified server session (LW-004) or a recorded job actor supplies the user ID; the requested tenant is checked by PostgreSQL inside the same transaction; policies compare each row's tenant_id with app.current_tenant_id(), which is NULL unless that user's membership in that tenant is active. Context settings are transaction-local, so pooled connections never carry a previous tenant. Tenant isolation is not matter authorization; LW-005 layers role, assignment, grant and exclusion rules on top.
+
+Every new tenant-domain table must:
+
+1. Carry tenant_id NOT NULL referencing app.tenants, with a (tenant_id, id) key.
+2. Reference other tenant rows through composite (tenant_id, …) foreign keys so cross-tenant links are impossible.
+3. Scope uniqueness to the tenant: unique (tenant_id, …), never a global unique on tenant data.
+4. In a reviewed custom migration, enable and force row-level security, grant lw_app only the privileges it needs, and add a policy using tenant_id = (SELECT app.current_tenant_id()) for both USING and WITH CHECK.
+5. Be accessed only through withTenantContext, and gain isolation tests for cross-tenant read, write and reassignment.
+
+Published migrations are append-only. Never use drizzle-kit push. CI fails if lib/db/schema.ts changes without a committed migration.
