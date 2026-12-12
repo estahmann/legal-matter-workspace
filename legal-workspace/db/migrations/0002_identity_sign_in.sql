@@ -33,7 +33,8 @@ CREATE TABLE "app"."invitations" (
 	CONSTRAINT "invitations_pkey" PRIMARY KEY("tenant_id","id"),
 	CONSTRAINT "invitations_token_hash_key" UNIQUE("token_hash"),
 	CONSTRAINT "invitations_email_format_check" CHECK ("app"."invitations"."email" ~ '^[^@[:space:]]+@[^@[:space:]]+$' and length("app"."invitations"."email") <= 320),
-	CONSTRAINT "invitations_display_name_check" CHECK (length(btrim("app"."invitations"."display_name")) between 1 and 200),
+	CONSTRAINT "invitations_email_lowercase_check" CHECK ("app"."invitations"."email" = lower("app"."invitations"."email")),
+	CONSTRAINT "invitations_display_name_check" CHECK (length(btrim("app"."invitations"."display_name")) between 1 and 200 and "app"."invitations"."display_name" !~ '[[:cntrl:]]'),
 	CONSTRAINT "invitations_roles_check" CHECK (cardinality("app"."invitations"."roles") between 1 and 5 and "app"."invitations"."roles" <@ array['attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership']::text[]),
 	CONSTRAINT "invitations_attorney_administrator_check" CHECK ("app"."invitations"."invited_by" is null or not ('legal_administrator' = any("app"."invitations"."roles") and 'attorney' = any("app"."invitations"."roles"))),
 	CONSTRAINT "invitations_bootstrap_role_check" CHECK ("app"."invitations"."invited_by" is not null or 'legal_administrator' = any("app"."invitations"."roles")),
@@ -151,4 +152,6 @@ CREATE INDEX "security_events_subject_idx" ON "identity"."security_events" USING
 CREATE INDEX "security_events_tenant_idx" ON "identity"."security_events" USING btree ("tenant_id","occurred_at");--> statement-breakpoint
 CREATE INDEX "sessions_user_id_idx" ON "identity"."sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "verifications_identifier_idx" ON "identity"."verifications" USING btree ("identifier");--> statement-breakpoint
-ALTER TABLE "identity"."users" ADD CONSTRAINT "users_image_unused_check" CHECK ("identity"."users"."image" is null);
+ALTER TABLE "identity"."users" ADD CONSTRAINT "users_image_unused_check" CHECK ("identity"."users"."image" is null);--> statement-breakpoint
+ALTER TABLE "identity"."users" ADD CONSTRAINT "users_email_lowercase_check" CHECK ("identity"."users"."email" = lower("identity"."users"."email"));--> statement-breakpoint
+ALTER TABLE "identity"."users" ADD CONSTRAINT "users_display_name_printable_check" CHECK ("identity"."users"."display_name" !~ '[[:cntrl:]]');

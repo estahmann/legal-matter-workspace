@@ -1,6 +1,6 @@
 {
-  "id": "959bd52a-0f46-494b-afac-35c39af77d20",
-  "prevId": "de165fd6-4013-499f-8c22-026f61159929",
+  "id": "6f7f387a-66b4-4aec-b5f3-69d77f48e8b2",
+  "prevId": "d9cc218b-1c20-439c-9ec5-b32bd95b44dc",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -446,9 +446,13 @@
           "name": "invitations_email_format_check",
           "value": "\"app\".\"invitations\".\"email\" ~ '^[^@[:space:]]+@[^@[:space:]]+$' and length(\"app\".\"invitations\".\"email\") <= 320"
         },
+        "invitations_email_lowercase_check": {
+          "name": "invitations_email_lowercase_check",
+          "value": "\"app\".\"invitations\".\"email\" = lower(\"app\".\"invitations\".\"email\")"
+        },
         "invitations_display_name_check": {
           "name": "invitations_display_name_check",
-          "value": "length(btrim(\"app\".\"invitations\".\"display_name\")) between 1 and 200"
+          "value": "length(btrim(\"app\".\"invitations\".\"display_name\")) between 1 and 200 and \"app\".\"invitations\".\"display_name\" !~ '[[:cntrl:]]'"
         },
         "invitations_roles_check": {
           "name": "invitations_roles_check",
@@ -1399,6 +1403,14 @@
         "users_image_unused_check": {
           "name": "users_image_unused_check",
           "value": "\"identity\".\"users\".\"image\" is null"
+        },
+        "users_email_lowercase_check": {
+          "name": "users_email_lowercase_check",
+          "value": "\"identity\".\"users\".\"email\" = lower(\"identity\".\"users\".\"email\")"
+        },
+        "users_display_name_printable_check": {
+          "name": "users_display_name_printable_check",
+          "value": "\"identity\".\"users\".\"display_name\" !~ '[[:cntrl:]]'"
         }
       },
       "isRLSEnabled": false

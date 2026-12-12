@@ -9,11 +9,15 @@ export const SESSION_IDLE_SECONDS = 30 * 60;
 /** Signed out 8 hours after signing in, however active. */
 export const SESSION_ABSOLUTE_SECONDS = 8 * 60 * 60;
 /**
- * Activity extends the idle window at most once a minute, so an idle session
- * ends between 29 and 30 minutes after the last request.
+ * Activity is recorded at most once a minute (sessions.last_active_at), so an
+ * idle session ends between 29 and 30 minutes after the last request.
  */
 export const SESSION_REFRESH_SECONDS = 60;
-/** Sensitive account changes need a sign-in within the last 10 minutes. */
+/**
+ * Better Auth's freshness window for any endpoint that requires a recent
+ * sign-in. Our sensitive account changes (two-step setup, new recovery codes,
+ * password change) also require the current password.
+ */
 export const SESSION_FRESH_SECONDS = 10 * 60;
 
 export const INVITATION_LIFETIME_DAYS = 7;
@@ -25,6 +29,9 @@ export const PASSWORD_MAX_LENGTH = 128;
 
 export const RECOVERY_CODE_COUNT = 10;
 export const AUTHENTICATOR_ISSUER = "Legal Workspace";
+
+/** How long the code step of a sign-in stays open after the password step. */
+export const TWO_FACTOR_CHALLENGE_SECONDS = 5 * 60;
 
 /** Better Auth's account lockout across authenticator and recovery codes. */
 export const TWO_FACTOR_MAX_FAILURES = 10;
@@ -53,3 +60,8 @@ export const RATE_RULES = {
     max: 30,
   },
 } as const satisfies Record<string, RateRule>;
+
+/** Notices left unsent are retried, at most this often, this many times. */
+export const NOTIFICATION_RETRY_SECONDS = 5 * 60;
+export const NOTIFICATION_MAX_ATTEMPTS = 5;
+export const NOTIFICATION_BATCH_SIZE = 25;

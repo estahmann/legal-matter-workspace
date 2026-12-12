@@ -63,6 +63,14 @@ export const users = identitySchema.table(
       sql`length(btrim(${table.displayName})) between 1 and 200`,
     ),
     check("users_image_unused_check", sql`${table.image} is null`),
+    // LW-004: Better Auth lowercases an email before an exact-match lookup,
+    // so stored addresses must already be lowercase to be found at sign-in.
+    check("users_email_lowercase_check", sql`${table.email} = lower(${table.email})`),
+    // Names appear in plain-text emails; a line break could forge lines.
+    check(
+      "users_display_name_printable_check",
+      sql`${table.displayName} !~ '[[:cntrl:]]'`,
+    ),
   ],
 );
 
@@ -405,8 +413,12 @@ export const invitations = appSchema.table(
       sql`${table.email} ~ '^[^@[:space:]]+@[^@[:space:]]+$' and length(${table.email}) <= 320`,
     ),
     check(
+      "invitations_email_lowercase_check",
+      sql`${table.email} = lower(${table.email})`,
+    ),
+    check(
       "invitations_display_name_check",
-      sql`length(btrim(${table.displayName})) between 1 and 200`,
+      sql`length(btrim(${table.displayName})) between 1 and 200 and ${table.displayName} !~ '[[:cntrl:]]'`,
     ),
     check(
       "invitations_roles_check",

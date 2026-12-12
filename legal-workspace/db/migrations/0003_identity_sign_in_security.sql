@@ -234,7 +234,7 @@ BEGIN
     JOIN identity.users AS person ON person.id = membership.user_id
     WHERE membership.tenant_id = actor.actor_tenant_id
       AND membership.status = 'active'
-      AND lower(person.email) = lower(btrim(p_email))
+      AND person.email = lower(btrim(p_email))
   ) THEN
     RAISE EXCEPTION USING ERRCODE = 'LWA04', MESSAGE = 'already_member';
   END IF;
@@ -248,7 +248,7 @@ BEGIN
   INSERT INTO app.invitations
     (tenant_id, email, display_name, roles, token_hash, invited_by, expires_at)
   VALUES
-    (actor.actor_tenant_id, btrim(p_email), btrim(p_display_name),
+    (actor.actor_tenant_id, lower(btrim(p_email)), btrim(p_display_name),
      ARRAY(SELECT DISTINCT granted FROM unnest(p_roles) AS granted ORDER BY 1),
      p_token_hash, actor.actor_user_id, p_expires_at)
   RETURNING id INTO invitation_id;

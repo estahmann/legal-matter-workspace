@@ -25,10 +25,29 @@ export function parsePort(raw: string): number {
 export function createRuntimeDatabase(
   config: pg.PoolConfig,
 ): RuntimeDatabaseHandle {
+  return createDatabase("legal-workspace-app", 10, config);
+}
+
+/**
+ * Identity connection factory (LW-004): callers pass lw_identity credentials.
+ * Sign-in, sessions and invitation acceptance run before any tenant context,
+ * on their own small pool so they never share a role with tenant work.
+ */
+export function createIdentityDatabase(
+  config: pg.PoolConfig,
+): RuntimeDatabaseHandle {
+  return createDatabase("legal-workspace-identity", 5, config);
+}
+
+function createDatabase(
+  applicationName: string,
+  max: number,
+  config: pg.PoolConfig,
+): RuntimeDatabaseHandle {
   const pool = new pg.Pool({
-    max: 10,
+    max,
     idleTimeoutMillis: 30_000,
-    application_name: "legal-workspace-app",
+    application_name: applicationName,
     ...config,
   });
   // An idle client error must not crash the server. Log only the driver's
