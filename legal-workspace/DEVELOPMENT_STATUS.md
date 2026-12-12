@@ -1,5 +1,17 @@
 # Development status — December 12, 2026
 
+## Backlog amendment: concurrent matter editing
+
+December 12, 2026, branch codex/lw-docs-concurrent-matter-editing (from main at b246fa0). Planning only; no application code changed. The user asked that people working on a matter must not accidentally overwrite each other's changes by being in the record at the same time. LW-008 and LW-009 already required conflict protection (a stale save is refused) but nothing prevented two people editing at once or showed who was editing. The user chose the recommended behaviour, recorded in DEVELOPMENT_PLAN.md with tradeoffs:
+
+- Everyone with access can read the whole matter while it is edited. One person edits a section at a time; others see who is editing that section and can edit other sections.
+- A lock ends on save, cancel, closing the page or 5 minutes without activity. The matter's responsible attorney or an attorney delegated control may take over sooner; the editor is told and their unsaved changes are kept as a private draft.
+- Design defaults: server-enforced, tenant-scoped locks; the stale-save version check remains on every write path (bulk updates, imports, voice and AI proposals, integrations); lock and presence information is shown only to people who can already access the matter; takeovers are audited.
+
+**LW-008 acceptance_3 and LW-009 acceptance_2 amended** to carry these rules; no other criterion changed. The documentation coverage plan adds an "If someone else is editing" page for the matters area.
+
+Verification: the backlog validation script confirmed the header, 41 tickets with contiguous IDs, 123 non-empty criteria, resolvable dependencies, no cycles, LW-001 to LW-003 Done, only LW-004 Ready, all others Planned, agreement with the plan's backlog table, and that the only fields differing from main are LW-008 acceptance_3 and LW-009 acceptance_2. LW-004 remains the next Ready ticket and is in progress on its own branch.
+
 ## Process amendment: documentation standard
 
 December 12, 2026, branch codex/lw-docs-user-guide-standard (from main at 90a8839). This is process work, not a ticket. The user directed: "we need documentation for everything, including user instructions." Before this change the Definition of Done said only "documentation is current", no ticket owned end-user documentation and the LW-025 pilot gate had no documentation check.
