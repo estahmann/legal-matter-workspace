@@ -16,7 +16,7 @@ An optional Outlook add-in extends the same services into email. Gmail and other
 
 ## Interaction principles
 
-Answer: what needs attention, what meetings are today, what deadlines are near, what changed, what am I waiting on, and what decision do I owe? Avoid a home screen dominated by charts. Use neutral colors, refined accents, whitespace, readable typography and subtle borders; minimize decorative cards and animation. Support keyboard use, inline validation, visible save state and responsive layouts. Never use color as the only status signal.
+Answer: what needs attention, what meetings are today, what deadlines are near, what changed, what am I waiting on, and what decision do I owe? Avoid a home screen dominated by charts. Use neutral colors, refined accents, whitespace, readable typography and subtle borders; minimize decorative cards and animation. Support keyboard use, inline validation, visible save state and responsive layouts. Never use color as the only status signal. LW-042 turns these principles into a shared design foundation and prototypes that later screens build on.
 
 Navigation: Home, My Matters, All Matters, Calendar, Tasks, Legal Intake, Documents, Outside Counsel, Financials, Reports, AI Assistant, Integrations, Administration, Settings. Planned modules are labeled and do not pretend to work. Add navigation as implemented flows become available.
 
@@ -74,7 +74,7 @@ P0 covers foundation, independent auth/MFA and SSO path, data isolation, home, m
 
 ## Acceptance and evidence
 
-The ticket CSV defines 41 tickets (35 at creation plus LW-036–041 from the December 12, 2026 contracts amendment) with three numbered criteria each. Record evidence by LW-ID and criterion, not by subjective completion estimates. Usability checks compare representative attorney tasks with a spreadsheet baseline; choose numeric targets before testing. Security tests include same-tenant ethical-wall exclusions, cross-tenant requests and revocation. Source-to-report traceability and provider-outage resilience are release requirements. Mock contracts support local development but do not establish live provider success.
+The ticket CSV defines 42 tickets (35 at creation, LW-036–041 from the December 12, 2026 contracts amendment and LW-042 from the design amendment) with three numbered criteria each. Record evidence by LW-ID and criterion, not by subjective completion estimates. Usability checks compare representative attorney tasks with a spreadsheet baseline; choose numeric targets before testing. Security tests include same-tenant ethical-wall exclusions, cross-tenant requests and revocation. Source-to-report traceability and provider-outage resilience are release requirements. Mock contracts support local development but do not establish live provider success.
 
 ## LW-002 design decisions and role amendments
 
