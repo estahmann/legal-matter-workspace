@@ -1,5 +1,5 @@
 {
-  "id": "a7e6dfec-9bc0-45c3-b059-5b9e56cd5ca0",
+  "id": "2ca4cf72-0c1a-495d-9335-295a95e04273",
   "prevId": "ee9ed205-94e0-4f36-8b4f-1b0af7aa5207",
   "version": "7",
   "dialect": "postgresql",
@@ -280,9 +280,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "role": {
-          "name": "role",
-          "type": "text",
+        "roles": {
+          "name": "roles",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": true
         },
@@ -450,9 +450,17 @@
           "name": "invitations_display_name_check",
           "value": "length(btrim(\"app\".\"invitations\".\"display_name\")) between 1 and 200"
         },
-        "invitations_role_check": {
-          "name": "invitations_role_check",
-          "value": "\"app\".\"invitations\".\"role\" in ('attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership')"
+        "invitations_roles_check": {
+          "name": "invitations_roles_check",
+          "value": "cardinality(\"app\".\"invitations\".\"roles\") between 1 and 5 and \"app\".\"invitations\".\"roles\" <@ array['attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership']::text[]"
+        },
+        "invitations_attorney_administrator_check": {
+          "name": "invitations_attorney_administrator_check",
+          "value": "\"app\".\"invitations\".\"invited_by\" is null or not ('legal_administrator' = any(\"app\".\"invitations\".\"roles\") and 'attorney' = any(\"app\".\"invitations\".\"roles\"))"
+        },
+        "invitations_bootstrap_role_check": {
+          "name": "invitations_bootstrap_role_check",
+          "value": "\"app\".\"invitations\".\"invited_by\" is not null or 'legal_administrator' = any(\"app\".\"invitations\".\"roles\")"
         },
         "invitations_token_hash_format_check": {
           "name": "invitations_token_hash_format_check",
@@ -586,17 +594,10 @@
       "name": "rate_limits",
       "schema": "identity",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
         "key": {
           "name": "key",
           "type": "text",
-          "primaryKey": false,
+          "primaryKey": true,
           "notNull": true
         },
         "count": {
@@ -605,9 +606,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "last_request": {
-          "name": "last_request",
-          "type": "bigint",
+        "window_started_at": {
+          "name": "window_started_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         }
@@ -615,17 +616,18 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "rate_limits_key_key": {
-          "name": "rate_limits_key_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "key"
-          ]
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "rate_limits_key_format_check": {
+          "name": "rate_limits_key_format_check",
+          "value": "\"identity\".\"rate_limits\".\"key\" ~ '^[a-z0-9:-]{1,64}:[0-9a-f]{64}$'"
+        },
+        "rate_limits_count_check": {
+          "name": "rate_limits_count_check",
+          "value": "\"identity\".\"rate_limits\".\"count\" >= 1"
         }
       },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "identity.security_events": {
@@ -775,7 +777,7 @@
       "checkConstraints": {
         "security_events_type_check": {
           "name": "security_events_type_check",
-          "value": "\"identity\".\"security_events\".\"event_type\" in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated')"
+          "value": "\"identity\".\"security_events\".\"event_type\" in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated', 'administrator_handover')"
         }
       },
       "isRLSEnabled": false

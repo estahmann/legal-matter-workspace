@@ -164,13 +164,26 @@ export const twoFactors = identitySchema.table("two_factors", {
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
 });
 
-/** Better Auth rate-limit counters (database storage survives restarts). */
-export const rateLimits = identitySchema.table("rate_limits", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  key: text("key").notNull().unique("rate_limits_key_key"),
-  count: integer("count").notNull(),
-  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
-});
+/**
+ * Fixed-window counters for lib/auth/rate-limit.ts. Keys are a rule name plus
+ * a SHA-256 digest of the subject (account email or client address), so no
+ * raw email or IP address is stored. Better Auth's own limiter is not used:
+ * its HTTP endpoints are not mounted (ADR-003).
+ */
+export const rateLimits = identitySchema.table(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    windowStartedAt: timestamp("window_started_at", {
+      withTimezone: true,
+    }).notNull(),
+  },
+  (table) => [
+    check("rate_limits_key_format_check", sql`${table.key} ~ '^[a-z0-9:-]{1,64}:[0-9a-f]{64}$'`),
+    check("rate_limits_count_check", sql`${table.count} >= 1`),
+  ],
+);
 
 export const tenants = appSchema.table(
   "tenants",
@@ -344,9 +357,14 @@ export const invitations = appSchema.table(
     id: uuid("id").notNull().defaultRandom(),
     email: text("email").notNull(),
     displayName: text("display_name").notNull(),
-    role: text("role", { enum: legalRoles }).notNull(),
+    /** One or more legal roles granted on acceptance (access policy). */
+    roles: text("roles", { enum: legalRoles }).array().notNull(),
     tokenHash: text("token_hash").notNull(),
-    /** NULL only for an operator bootstrap invitation (scripts/auth), not a member. */
+    /**
+     * NULL only for the operator bootstrap invitation of the person a
+     * department chooses to manage the system (Legal Administrator role,
+     * whatever their job title); everyone else is invited by a member.
+     */
     invitedBy: uuid("invited_by"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -383,7 +401,21 @@ export const invitations = appSchema.table(
       "invitations_display_name_check",
       sql`length(btrim(${table.displayName})) between 1 and 200`,
     ),
-    check("invitations_role_check", legalRoleCheck(table.role)),
+    check(
+      "invitations_roles_check",
+      sql`cardinality(${table.roles}) between 1 and 5 and ${table.roles} <@ array['attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership']::text[]`,
+    ),
+    // User decision, December 12, 2026: the system manager is not an attorney
+    // unless the department is one attorney (only a bootstrap invitation into
+    // an empty department may combine the roles; acceptance re-checks).
+    check(
+      "invitations_attorney_administrator_check",
+      sql`${table.invitedBy} is null or not ('legal_administrator' = any(${table.roles}) and 'attorney' = any(${table.roles}))`,
+    ),
+    check(
+      "invitations_bootstrap_role_check",
+      sql`${table.invitedBy} is not null or 'legal_administrator' = any(${table.roles})`,
+    ),
     check(
       "invitations_token_hash_format_check",
       sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`,
@@ -417,6 +449,7 @@ export const securityEventTypes = [
   "password_reset",
   "two_factor_enabled",
   "recovery_codes_regenerated",
+  "administrator_handover",
 ] as const;
 export type SecurityEventType = (typeof securityEventTypes)[number];
 
@@ -454,7 +487,7 @@ export const securityEvents = identitySchema.table(
     index("security_events_tenant_idx").on(table.tenantId, table.occurredAt),
     check(
       "security_events_type_check",
-      sql`${table.eventType} in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated')`,
+      sql`${table.eventType} in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated', 'administrator_handover')`,
     ),
   ],
 );

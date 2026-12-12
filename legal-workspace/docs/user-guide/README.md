@@ -34,7 +34,7 @@ There are no tasks for this role yet.
 
 #### Legal Administrator
 
-For the person who runs the legal department's workspace, including its people, roles and settings.
+For the person who manages Legal Workspace for the department, including its people, roles and settings. This is a role in the system, not a job title. If your department has no Legal Administrator, it chooses someone to manage the system. The Legal Administrator isn't one of the department's attorneys, unless the department is a single attorney.
 
 There are no tasks for this role yet.
 

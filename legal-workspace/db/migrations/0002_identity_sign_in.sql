@@ -21,7 +21,7 @@ CREATE TABLE "app"."invitations" (
 	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"email" text NOT NULL,
 	"display_name" text NOT NULL,
-	"role" text NOT NULL,
+	"roles" text[] NOT NULL,
 	"token_hash" text NOT NULL,
 	"invited_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -34,7 +34,9 @@ CREATE TABLE "app"."invitations" (
 	CONSTRAINT "invitations_token_hash_key" UNIQUE("token_hash"),
 	CONSTRAINT "invitations_email_format_check" CHECK ("app"."invitations"."email" ~ '^[^@[:space:]]+@[^@[:space:]]+$' and length("app"."invitations"."email") <= 320),
 	CONSTRAINT "invitations_display_name_check" CHECK (length(btrim("app"."invitations"."display_name")) between 1 and 200),
-	CONSTRAINT "invitations_role_check" CHECK ("app"."invitations"."role" in ('attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership')),
+	CONSTRAINT "invitations_roles_check" CHECK (cardinality("app"."invitations"."roles") between 1 and 5 and "app"."invitations"."roles" <@ array['attorney', 'paralegal', 'legal_administrative_staff', 'legal_administrator', 'leadership']::text[]),
+	CONSTRAINT "invitations_attorney_administrator_check" CHECK ("app"."invitations"."invited_by" is null or not ('legal_administrator' = any("app"."invitations"."roles") and 'attorney' = any("app"."invitations"."roles"))),
+	CONSTRAINT "invitations_bootstrap_role_check" CHECK ("app"."invitations"."invited_by" is not null or 'legal_administrator' = any("app"."invitations"."roles")),
 	CONSTRAINT "invitations_token_hash_format_check" CHECK ("app"."invitations"."token_hash" ~ '^[0-9a-f]{64}$'),
 	CONSTRAINT "invitations_expiry_check" CHECK ("app"."invitations"."expires_at" > "app"."invitations"."created_at"),
 	CONSTRAINT "invitations_accepted_consistency_check" CHECK (("app"."invitations"."accepted_at" is null) = ("app"."invitations"."accepted_user_id" is null)),
@@ -53,11 +55,11 @@ CREATE TABLE "app"."membership_roles" (
 );
 --> statement-breakpoint
 CREATE TABLE "identity"."rate_limits" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"key" text NOT NULL,
+	"key" text PRIMARY KEY NOT NULL,
 	"count" integer NOT NULL,
-	"last_request" bigint NOT NULL,
-	CONSTRAINT "rate_limits_key_key" UNIQUE("key")
+	"window_started_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "rate_limits_key_format_check" CHECK ("identity"."rate_limits"."key" ~ '^[a-z0-9:-]{1,64}:[0-9a-f]{64}$'),
+	CONSTRAINT "rate_limits_count_check" CHECK ("identity"."rate_limits"."count" >= 1)
 );
 --> statement-breakpoint
 CREATE TABLE "identity"."security_events" (
@@ -67,7 +69,7 @@ CREATE TABLE "identity"."security_events" (
 	"tenant_id" uuid,
 	"actor_user_id" uuid,
 	"subject_user_id" uuid,
-	CONSTRAINT "security_events_type_check" CHECK ("identity"."security_events"."event_type" in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated'))
+	CONSTRAINT "security_events_type_check" CHECK ("identity"."security_events"."event_type" in ('invitation_created', 'invitation_revoked', 'invitation_accepted', 'membership_revoked', 'two_factor_reset', 'sign_in', 'password_reset', 'two_factor_enabled', 'recovery_codes_regenerated', 'administrator_handover'))
 );
 --> statement-breakpoint
 CREATE TABLE "identity"."sessions" (

@@ -3,8 +3,8 @@
 -- two-step verification resets (ADR-003, docs/security/access-policy.md).
 --
 -- Principles:
---   * Better Auth's storage (sessions, accounts, verifications, two_factors,
---     rate_limits) is reachable only by lw_identity, and only with the commands
+--   * Better Auth's storage (sessions, accounts, verifications, two_factors)
+--     and the sign-in rate limiter's rate_limits are reachable only by lw_identity, and only with the commands
 --     Better Auth needs. Accounts and users are never inserted by it: signup is
 --     disabled and accounts are created only by invitation acceptance below.
 --   * lw_identity loses its LW-003 table-wide read of tenants and memberships;
@@ -20,7 +20,7 @@
 --   LWA02 invalid_invitation      LWA06 member_of_other_tenant
 --   LWA03 account_exists          LWA07 email_mismatch
 --   LWA04 already_member          LWA08 two_factor_required
---   LWA09 invalid_input
+--   LWA09 invalid_input           LWA10 attorney_administrator_combination
 --
 -- Append-only: once published, fix problems in a new migration.
 
@@ -127,7 +127,7 @@ CREATE POLICY "membership_roles_app_select" ON "app"."membership_roles"
   USING ("tenant_id" = (SELECT app.current_tenant_id()));
 --> statement-breakpoint
 -- Every column except token_hash.
-GRANT SELECT ("tenant_id", "id", "email", "display_name", "role", "invited_by",
+GRANT SELECT ("tenant_id", "id", "email", "display_name", "roles", "invited_by",
   "created_at", "expires_at", "accepted_at", "accepted_user_id", "revoked_at",
   "revoked_by") ON "app"."invitations" TO lw_app;
 --> statement-breakpoint
@@ -173,7 +173,7 @@ REVOKE ALL ON FUNCTION "app"."acting_legal_administrator"() FROM PUBLIC;
 CREATE FUNCTION "app"."create_invitation"(
   p_email text,
   p_display_name text,
-  p_role text,
+  p_roles text[],
   p_token_hash text,
   p_expires_at timestamptz
 )
@@ -188,6 +188,11 @@ DECLARE
   invitation_id uuid;
 BEGIN
   SELECT * INTO STRICT actor FROM app.acting_legal_administrator();
+  -- The department already has a member (the inviter), so the system manager
+  -- role cannot be combined with Attorney (access policy).
+  IF 'legal_administrator' = ANY(p_roles) AND 'attorney' = ANY(p_roles) THEN
+    RAISE EXCEPTION USING ERRCODE = 'LWA10', MESSAGE = 'attorney_administrator_combination';
+  END IF;
   IF p_expires_at IS NULL OR p_expires_at <= now()
      OR p_expires_at > now() + interval '30 days' THEN
     RAISE EXCEPTION USING ERRCODE = 'LWA09', MESSAGE = 'invalid_input';
@@ -210,9 +215,10 @@ BEGIN
     AND pending.accepted_at IS NULL
     AND pending.revoked_at IS NULL;
   INSERT INTO app.invitations
-    (tenant_id, email, display_name, role, token_hash, invited_by, expires_at)
+    (tenant_id, email, display_name, roles, token_hash, invited_by, expires_at)
   VALUES
-    (actor.actor_tenant_id, btrim(p_email), btrim(p_display_name), p_role,
+    (actor.actor_tenant_id, btrim(p_email), btrim(p_display_name),
+     ARRAY(SELECT DISTINCT granted FROM unnest(p_roles) AS granted ORDER BY 1),
      p_token_hash, actor.actor_user_id, p_expires_at)
   RETURNING id INTO invitation_id;
   INSERT INTO identity.security_events (event_type, tenant_id, actor_user_id)
@@ -343,6 +349,79 @@ $$;
 --> statement-breakpoint
 
 -- ---------------------------------------------------------------------------
+-- Internal acceptance helpers: SECURITY INVOKER, granted to no role, called
+-- only from the definer acceptance functions below.
+-- ---------------------------------------------------------------------------
+
+-- A bootstrap invitation may combine Legal Administrator and Attorney only
+-- for a department with no active member (the one-attorney department).
+CREATE FUNCTION "app"."assert_role_combination_allowed"(
+  p_tenant_id uuid,
+  p_roles text[]
+)
+RETURNS void
+LANGUAGE plpgsql
+STABLE
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+  IF 'legal_administrator' = ANY(p_roles) AND 'attorney' = ANY(p_roles)
+     AND EXISTS (
+       SELECT 1 FROM app.tenant_memberships AS member
+       WHERE member.tenant_id = p_tenant_id AND member.status = 'active'
+     ) THEN
+    RAISE EXCEPTION USING ERRCODE = 'LWA10', MESSAGE = 'attorney_administrator_combination';
+  END IF;
+END
+$$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION "app"."assert_role_combination_allowed"(uuid, text[]) FROM PUBLIC;
+--> statement-breakpoint
+
+-- User decision, December 12, 2026: when a non-attorney Legal Administrator
+-- joins, any member holding both Legal Administrator and Attorney hands over
+-- the system manager role and keeps Attorney.
+CREATE FUNCTION "app"."complete_administrator_handover"(
+  p_tenant_id uuid,
+  p_new_administrator_id uuid,
+  p_new_roles text[]
+)
+RETURNS void
+LANGUAGE plpgsql
+VOLATILE
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+  previous record;
+BEGIN
+  IF NOT 'legal_administrator' = ANY(p_new_roles) OR 'attorney' = ANY(p_new_roles) THEN
+    RETURN;
+  END IF;
+  FOR previous IN
+    DELETE FROM app.membership_roles AS admin_role
+    WHERE admin_role.tenant_id = p_tenant_id
+      AND admin_role.role = 'legal_administrator'
+      AND admin_role.user_id <> p_new_administrator_id
+      AND EXISTS (
+        SELECT 1 FROM app.membership_roles AS attorney_role
+        WHERE attorney_role.tenant_id = p_tenant_id
+          AND attorney_role.user_id = admin_role.user_id
+          AND attorney_role.role = 'attorney'
+      )
+    RETURNING admin_role.user_id
+  LOOP
+    INSERT INTO identity.security_events
+      (event_type, tenant_id, actor_user_id, subject_user_id)
+    VALUES
+      ('administrator_handover', p_tenant_id, p_new_administrator_id, previous.user_id);
+  END LOOP;
+END
+$$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION "app"."complete_administrator_handover"(uuid, uuid, text[]) FROM PUBLIC;
+--> statement-breakpoint
+
+-- ---------------------------------------------------------------------------
 -- Identity bootstrap functions (lw_identity, before any tenant context).
 -- ---------------------------------------------------------------------------
 
@@ -354,7 +433,7 @@ RETURNS TABLE (
   tenant_name text,
   email text,
   display_name text,
-  role text,
+  roles text[],
   has_account boolean
 )
 LANGUAGE sql
@@ -366,7 +445,7 @@ AS $$
          CASE WHEN state.status = 'pending' THEN tenant.name END,
          CASE WHEN state.status = 'pending' THEN invitation.email END,
          CASE WHEN state.status = 'pending' THEN invitation.display_name END,
-         CASE WHEN state.status = 'pending' THEN invitation.role END,
+         CASE WHEN state.status = 'pending' THEN invitation.roles END,
          CASE WHEN state.status = 'pending' THEN EXISTS (
            SELECT 1 FROM identity.users AS person
            WHERE lower(person.email) = lower(invitation.email)
@@ -419,6 +498,7 @@ BEGIN
   IF p_password_hash IS NULL OR length(p_password_hash) NOT BETWEEN 32 AND 1024 THEN
     RAISE EXCEPTION USING ERRCODE = 'LWA09', MESSAGE = 'invalid_input';
   END IF;
+  PERFORM app.assert_role_combination_allowed(invitation.tenant_id, invitation.roles);
   INSERT INTO identity.users (email, display_name, email_verified)
   VALUES (invitation.email, btrim(p_display_name), true)
   RETURNING id INTO new_user_id;
@@ -427,7 +507,9 @@ BEGIN
   INSERT INTO app.tenant_memberships (tenant_id, user_id, status)
   VALUES (invitation.tenant_id, new_user_id, 'active');
   INSERT INTO app.membership_roles (tenant_id, user_id, role, granted_by)
-  VALUES (invitation.tenant_id, new_user_id, invitation.role, invitation.invited_by);
+  SELECT invitation.tenant_id, new_user_id, granted, invitation.invited_by
+  FROM unnest(invitation.roles) AS granted;
+  PERFORM app.complete_administrator_handover(invitation.tenant_id, new_user_id, invitation.roles);
   UPDATE app.invitations AS consumed
   SET accepted_at = now(), accepted_user_id = new_user_id
   WHERE consumed.tenant_id = invitation.tenant_id AND consumed.id = invitation.id;
@@ -443,7 +525,7 @@ $$;
 -- For a person who already has an account (for example a member of another
 -- department). p_user_id comes from a server-verified session; the account
 -- must match the invited email and already use two-step verification.
--- Re-activating a revoked membership starts from the invited role only.
+-- Re-activating a revoked membership starts from the invited roles only.
 CREATE FUNCTION "identity"."accept_invitation_existing_account"(
   p_token_hash text,
   p_user_id uuid
@@ -475,6 +557,7 @@ BEGIN
   IF NOT person.two_factor_enabled THEN
     RAISE EXCEPTION USING ERRCODE = 'LWA08', MESSAGE = 'two_factor_required';
   END IF;
+  PERFORM app.assert_role_combination_allowed(invitation.tenant_id, invitation.roles);
   INSERT INTO app.tenant_memberships AS membership (tenant_id, user_id, status)
   VALUES (invitation.tenant_id, person.id, 'active')
   ON CONFLICT (tenant_id, user_id) DO UPDATE
@@ -486,7 +569,9 @@ BEGIN
   DELETE FROM app.membership_roles AS stale
   WHERE stale.tenant_id = invitation.tenant_id AND stale.user_id = person.id;
   INSERT INTO app.membership_roles (tenant_id, user_id, role, granted_by)
-  VALUES (invitation.tenant_id, person.id, invitation.role, invitation.invited_by);
+  SELECT invitation.tenant_id, person.id, granted, invitation.invited_by
+  FROM unnest(invitation.roles) AS granted;
+  PERFORM app.complete_administrator_handover(invitation.tenant_id, person.id, invitation.roles);
   UPDATE app.invitations AS consumed
   SET accepted_at = now(), accepted_user_id = person.id
   WHERE consumed.tenant_id = invitation.tenant_id AND consumed.id = invitation.id;
@@ -541,7 +626,7 @@ $$;
 -- Function privileges: nothing for PUBLIC; each role gets only its own.
 -- ---------------------------------------------------------------------------
 
-REVOKE ALL ON FUNCTION "app"."create_invitation"(text, text, text, text, timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION "app"."create_invitation"(text, text, text[], text, timestamptz) FROM PUBLIC;
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION "app"."revoke_invitation"(uuid) FROM PUBLIC;
 --> statement-breakpoint
@@ -559,7 +644,7 @@ REVOKE ALL ON FUNCTION "identity"."active_tenants_for_user"(uuid) FROM PUBLIC;
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION "identity"."record_security_event"(text, uuid) FROM PUBLIC;
 --> statement-breakpoint
-GRANT EXECUTE ON FUNCTION "app"."create_invitation"(text, text, text, text, timestamptz) TO lw_app;
+GRANT EXECUTE ON FUNCTION "app"."create_invitation"(text, text, text[], text, timestamptz) TO lw_app;
 --> statement-breakpoint
 GRANT EXECUTE ON FUNCTION "app"."revoke_invitation"(uuid) TO lw_app;
 --> statement-breakpoint

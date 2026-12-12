@@ -61,12 +61,12 @@ export const fixtureMemberships = [
  * Roles held by active fixture members (LW-004). Fixture people have no
  * credentials and cannot sign in; local sign-in uses a bootstrap invitation
  * (README "Local sign-in"). Casey is deliberately a member of both tenants.
+ * No fixture combines Legal Administrator with Attorney (access policy).
  */
 export const fixtureMembershipRoles = [
   { tenant: "harborview", user: "avery", role: "legal_administrator" },
   { tenant: "harborview", user: "casey", role: "attorney" },
   { tenant: "alderbrook", user: "morgan", role: "legal_administrator" },
-  { tenant: "alderbrook", user: "morgan", role: "attorney" },
   { tenant: "alderbrook", user: "casey", role: "attorney" },
 ] as const satisfies readonly {
   tenant: keyof typeof fixtureTenants;
