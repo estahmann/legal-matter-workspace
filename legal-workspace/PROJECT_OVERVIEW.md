@@ -14,8 +14,10 @@ The GitHub repository initially contained only README.md. During LW-001 its Git 
 
 ## Active plan — December 12, 2026
 
-The user authorized a new development plan after reporting that the original ZIP no longer works. [Replacement plan R1](DEVELOPMENT_PLAN.md), [blueprint](docs/blueprint.md) and [35-ticket backlog](docs/tickets.csv) now govern work. The original source is no longer a prerequisite; its reported counts remain historical and unverified. LW-001 is complete; LW-002 is Ready. The application still has no authentication, database or confidential matter functionality.
+The user authorized a new development plan after reporting that the original ZIP no longer works. [Replacement plan R1](DEVELOPMENT_PLAN.md), [blueprint](docs/blueprint.md) and [35-ticket backlog](docs/tickets.csv) now govern work. The original source is no longer a prerequisite; its reported counts remain historical and unverified. LW-001 and LW-002 are complete; LW-003 is Ready. The application still has no authentication, database or confidential matter functionality.
 
 The supplied adoption conversation strengthens the work-capture and usability thesis: the attorney home answers daily work questions, the matter list supports spreadsheet-speed maintenance, and leadership gets source-linked reporting. An Outlook add-in is a P1 optional interface over the same permission-controlled services. Independent accounts and calendar remain core; Microsoft/Google services are optional.
 
 Voice expansion (LW-027, P1): dictate narrative updates or propose changes to matter fields, task creation/assignment and calendar entries. Editable transcription, explicit target/date resolution and user-confirmed before/after review precede saving; typed controls remain available. This is planned functionality.
+
+LW-002 selects PostgreSQL/Drizzle and independent invite-based email/password plus authenticator MFA through self-hosted Better Auth. Optional Microsoft/Google/SSO sign-in is gated by separate verification. Roles and billing refinements are defined in [the access policy](docs/security/access-policy.md): paralegals have assigned matter access and separately assigned billing; Legal Administrator has tenant-wide defaults subject to attorney restrictions and the explicit standing billing/handoff exception. These are design decisions, not implemented account or billing features.

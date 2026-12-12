@@ -1,0 +1,45 @@
+# Access policy — user decisions, December 12, 2026
+
+Design specification for LW-002/005/016/020. Not yet implemented. Supersedes the initial blanket statement that administrative roles never confer matter access. All grants and exceptions below are confined to one organization/tenant; no customer administrator can access another tenant.
+
+## Roles and defaults
+
+| Role                       | Default matter access                                                                         | Billing                                                                                       | Administration                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Attorney                   | Owned/assigned matters and explicit grants                                                    | As separately authorized for their workflow                                                   | May grant/restrict access to matters they are authorized to control |
+| Paralegal                  | Only matters assigned to them with an attorney; no department-wide default                    | No billing access from matter assignment; requires an explicit billing assignment             | No user/role administration by default                              |
+| Legal administrative staff | Assigned matters/tasks/documents within their delegated scope                                 | Only with an explicit billing grant                                                           | No department-wide default                                          |
+| Legal Administrator        | All tenant matters and related documents/reports by default, subject to attorney restrictions | Standing invoice-processing and counsel-handoff access, including the limited exception below | Users, roles, department settings and operational workflows         |
+| Leadership                 | Explicitly authorized matters/report scope                                                    | Only authorized report or financial scope                                                     | No implicit configuration rights                                    |
+
+A person may hold multiple explicitly granted roles. A paralegal is not silently upgraded to Legal Administrator. Broader matter or billing grants may be assigned by an authorized controlling attorney or the Legal Administrator, with scope, issuer, effective period/revocation and audit history. Staff cannot grant themselves expanded access.
+
+## Matter restrictions and precedence
+
+The responsible attorney or an attorney delegated control of a matter can explicitly exclude a user or permitted group from that matter. Exclusion overrides ordinary assignments, broad portfolio grants and the Legal Administrator's default matter visibility. The administrator cannot remove their own exclusion by changing roles, reassigning the matter, granting themselves another scope or impersonating an attorney. Transferring ownership does not erase restrictions. Changes to an exclusion require an authorized non-excluded controlling attorney and an audit event.
+
+Restrictions propagate to protected narratives, documents, search/snippets/counts, notifications, exports, reports and jobs. Where the administrator retains billing/handoff access below, apply a distinct minimal projection; do not return a full matter object to the client and hide fields with CSS.
+
+Authorization order:
+
+1. Verify authenticated user, required MFA assurance and active tenant membership. Reject mismatched tenant references.
+2. Determine action-specific role capability and resource scope. Matter membership and billing assignment are distinct grants.
+3. Apply attorney exclusions to ordinary matter actions, even for a Legal Administrator.
+4. For a Legal Administrator performing an expressly allowed billing/handoff action, allow only the defined operational projection despite an ordinary matter exclusion. This does not authorize access to the remaining matter content or changes to the exclusion.
+5. Validate versions, lifecycle/hold restrictions and ownership constraints; save with audit attribution or deny. A denied ordinary read reveals no content beyond an independently authorized operational projection.
+
+## Billing and in-house/outside-counsel handoffs
+
+Each matter always retains a responsible in-house attorney. Each invoice and counsel handoff has an explicit responsible attorney linked within the same tenant. Outside counsel involvement does not silently remove that accountability. A handoff records direction, from/to counsel, responsible attorney, effective date, status/acceptance and history; moving work back in-house follows the same controls.
+
+The Legal Administrator can always process invoices and manage these handoffs within their tenant without being the matter's assigned attorney. This is the user's explicit operational exception to ordinary matter exclusion. Expose only necessary matter/billing reference, responsible attorney, counsel, invoice details/status and handoff fields through the operational view. Restricted legal narratives, unrelated documents and ordinary full-matter/report views remain excluded. Invoice artifacts needed for processing are part of the billing scope; do not use that exception to serve all matter attachments. Invoice descriptions can themselves be sensitive, so this is deliberate authorized access, not an assertion that financial records are non-confidential.
+
+A paralegal assigned to a matter receives no automatic invoice, financial, billing-report or handoff-operation access. Billing is a separate capability granted explicitly by an authorized attorney or the Legal Administrator for named matters or an expressly defined portfolio. Revoking billing leaves the user's ordinary matter assignment intact; removing matter assignment does not silently preserve ordinary matter access through billing. An explicit broader billing-only grant may remain only within its recorded scope and must not expose unrelated narratives/documents. Attorney exclusions still override paralegal grants; the standing restricted-matter operational exception belongs only to the Legal Administrator.
+
+## Required verification
+
+LW-005: two tenants; assigned/unassigned paralegals; explicit broadened grants; Legal Administrator default access; attorney exclusion winning across ordinary surfaces; inability to self-remove exclusion; revocation and multi-role behavior. Use direct API calls as well as UI checks.
+
+LW-016: missing/cross-tenant responsible attorneys rejected for matters/invoices/handoffs; paralegal matter-only assignment denied billing; explicit billing assignment allows only its scope; revocation works independently; a restricted-matter Legal Administrator can process an invoice/handoff but cannot fetch the full matter or unrelated attachments. Test protected financial fields against ordinary matter/search/report serializers.
+
+LW-019/020/021: permission-scoped reports/exports and role administration cannot restore restricted matter access; authentication recovery never changes roles/grants or becomes an impersonation path. LW-006 audits grants, exclusions, billing assignments and handoffs without logging confidential content.
