@@ -1,5 +1,5 @@
 {
-  "id": "d9cc218b-1c20-439c-9ec5-b32bd95b44dc",
+  "id": "c9d005ef-c061-4c17-a439-c3447405a0ce",
   "prevId": "ee9ed205-94e0-4f36-8b4f-1b0af7aa5207",
   "version": "7",
   "dialect": "postgresql",
@@ -1310,6 +1310,65 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "identity.used_authenticator_codes": {
+      "name": "used_authenticator_codes",
+      "schema": "identity",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_digest": {
+          "name": "code_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "used_authenticator_codes_user_id_users_id_fk": {
+          "name": "used_authenticator_codes_user_id_users_id_fk",
+          "tableFrom": "used_authenticator_codes",
+          "tableTo": "users",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "used_authenticator_codes_pkey": {
+          "name": "used_authenticator_codes_pkey",
+          "columns": [
+            "user_id",
+            "code_digest"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "used_authenticator_codes_digest_check": {
+          "name": "used_authenticator_codes_digest_check",
+          "value": "\"identity\".\"used_authenticator_codes\".\"code_digest\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
       "isRLSEnabled": false
     },
     "identity.users": {

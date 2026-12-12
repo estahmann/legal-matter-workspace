@@ -117,6 +117,14 @@ CREATE TABLE "identity"."two_factors" (
 	CONSTRAINT "two_factors_user_id_key" UNIQUE("user_id")
 );
 --> statement-breakpoint
+CREATE TABLE "identity"."used_authenticator_codes" (
+	"user_id" uuid NOT NULL,
+	"code_digest" text NOT NULL,
+	"used_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "used_authenticator_codes_pkey" PRIMARY KEY("user_id","code_digest"),
+	CONSTRAINT "used_authenticator_codes_digest_check" CHECK ("identity"."used_authenticator_codes"."code_digest" ~ '^[0-9a-f]{64}$')
+);
+--> statement-breakpoint
 CREATE TABLE "identity"."verifications" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"identifier" text NOT NULL,
@@ -145,6 +153,7 @@ ALTER TABLE "identity"."security_events" ADD CONSTRAINT "security_events_actor_u
 ALTER TABLE "identity"."security_events" ADD CONSTRAINT "security_events_subject_user_id_users_id_fk" FOREIGN KEY ("subject_user_id") REFERENCES "identity"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "identity"."sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "identity"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "identity"."two_factors" ADD CONSTRAINT "two_factors_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "identity"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "identity"."used_authenticator_codes" ADD CONSTRAINT "used_authenticator_codes_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "identity"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "accounts_user_id_idx" ON "identity"."accounts" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "invitations_pending_email_key" ON "app"."invitations" USING btree ("tenant_id",lower("email")) WHERE "app"."invitations"."accepted_at" is null and "app"."invitations"."revoked_at" is null;--> statement-breakpoint
 CREATE INDEX "notifications_unsent_idx" ON "identity"."notifications" USING btree ("id") WHERE "identity"."notifications"."sent_at" is null;--> statement-breakpoint

@@ -1,6 +1,6 @@
 {
-  "id": "6f7f387a-66b4-4aec-b5f3-69d77f48e8b2",
-  "prevId": "d9cc218b-1c20-439c-9ec5-b32bd95b44dc",
+  "id": "3e795e37-cdec-47ed-b67a-c872ecc1b6e5",
+  "prevId": "c9d005ef-c061-4c17-a439-c3447405a0ce",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1310,6 +1310,65 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "identity.used_authenticator_codes": {
+      "name": "used_authenticator_codes",
+      "schema": "identity",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_digest": {
+          "name": "code_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "used_authenticator_codes_user_id_users_id_fk": {
+          "name": "used_authenticator_codes_user_id_users_id_fk",
+          "tableFrom": "used_authenticator_codes",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "identity",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "used_authenticator_codes_pkey": {
+          "name": "used_authenticator_codes_pkey",
+          "columns": [
+            "user_id",
+            "code_digest"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "used_authenticator_codes_digest_check": {
+          "name": "used_authenticator_codes_digest_check",
+          "value": "\"identity\".\"used_authenticator_codes\".\"code_digest\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
       "isRLSEnabled": false
     },
     "identity.users": {

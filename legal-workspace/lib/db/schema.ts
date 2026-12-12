@@ -180,6 +180,33 @@ export const twoFactors = identitySchema.table("two_factors", {
 });
 
 /**
+ * Authenticator codes already accepted, so each is accepted only once while
+ * it is valid (NIST SP 800-63B 5.1.4.2; RFC 6238 5.2). Better Auth accepts a
+ * code for the previous, current and next 30-second step and does not track
+ * use itself. Stores a SHA-256 digest of user and code, kept for minutes.
+ */
+export const usedAuthenticatorCodes = identitySchema.table(
+  "used_authenticator_codes",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeDigest: text("code_digest").notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "used_authenticator_codes_pkey",
+      columns: [table.userId, table.codeDigest],
+    }),
+    check(
+      "used_authenticator_codes_digest_check",
+      sql`${table.codeDigest} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);
+
+/**
  * Fixed-window counters for lib/auth/rate-limit.ts. Keys are a rule name plus
  * a SHA-256 digest of the subject (account email or client address), so no
  * raw email or IP address is stored. Better Auth's own limiter is not used:

@@ -3,8 +3,9 @@
 -- two-step verification resets (ADR-003, docs/security/access-policy.md).
 --
 -- Principles:
---   * Better Auth's storage (sessions, accounts, verifications, two_factors)
---     and the sign-in rate limiter's rate_limits are reachable only by lw_identity, and only with the commands
+--   * Better Auth's storage (sessions, accounts, verifications, two_factors),
+--     the sign-in rate limiter's rate_limits and the one-time-code register
+--     used_authenticator_codes are reachable only by lw_identity, and only with the commands
 --     Better Auth needs. Accounts and users are never inserted by it: signup is
 --     disabled and accounts are created only by invitation acceptance below.
 --   * lw_identity loses its LW-003 table-wide read of tenants and memberships;
@@ -55,6 +56,10 @@ ALTER TABLE "identity"."security_events" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE "identity"."security_events" FORCE ROW LEVEL SECURITY;
 --> statement-breakpoint
+ALTER TABLE "identity"."used_authenticator_codes" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+ALTER TABLE "identity"."used_authenticator_codes" FORCE ROW LEVEL SECURITY;
+--> statement-breakpoint
 ALTER TABLE "identity"."notifications" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE "identity"."notifications" FORCE ROW LEVEL SECURITY;
@@ -99,6 +104,12 @@ CREATE POLICY "two_factors_identity_all" ON "identity"."two_factors"
 GRANT SELECT, INSERT, UPDATE ON "identity"."rate_limits" TO lw_identity;
 --> statement-breakpoint
 CREATE POLICY "rate_limits_identity_all" ON "identity"."rate_limits"
+  FOR ALL TO lw_identity USING (true) WITH CHECK (true);
+--> statement-breakpoint
+-- One-time authenticator codes: claim (insert) and prune (delete) only.
+GRANT SELECT, INSERT, DELETE ON "identity"."used_authenticator_codes" TO lw_identity;
+--> statement-breakpoint
+CREATE POLICY "used_authenticator_codes_identity_all" ON "identity"."used_authenticator_codes"
   FOR ALL TO lw_identity USING (true) WITH CHECK (true);
 --> statement-breakpoint
 -- The notice sender reads the outbox and records delivery attempts only;

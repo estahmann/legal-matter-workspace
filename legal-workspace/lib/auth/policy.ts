@@ -33,6 +33,12 @@ export const AUTHENTICATOR_ISSUER = "Legal Workspace";
 /** How long the code step of a sign-in stays open after the password step. */
 export const TWO_FACTOR_CHALLENGE_SECONDS = 5 * 60;
 
+/**
+ * Better Auth accepts an authenticator code for up to 90 seconds (one step
+ * either side); an accepted code is remembered for longer than that.
+ */
+export const AUTHENTICATOR_CODE_REUSE_SECONDS = 3 * 60;
+
 /** Better Auth's account lockout across authenticator and recovery codes. */
 export const TWO_FACTOR_MAX_FAILURES = 10;
 export const TWO_FACTOR_LOCKOUT_SECONDS = 15 * 60;

@@ -11,7 +11,10 @@
  * Outcomes never reveal whether an email address has an account.
  */
 import { isAPIError } from "better-auth/api";
+import { eq } from "drizzle-orm";
+import { sessions } from "../db/schema";
 import type { RuntimeDatabase } from "../db/tenant-context";
+import { claimAuthenticatorCode } from "../identity/authenticator-codes";
 import { recordSecurityEvent } from "../identity/events";
 import { touchSession } from "../identity/session-activity";
 import type { AuthConfig } from "./config";
@@ -172,6 +175,19 @@ export async function verifySignInCode(
             headers: input.headers,
             returnHeaders: true,
           });
+    // A code Better Auth accepted may still be a replay inside its window:
+    // undo the new session and answer as for a wrong code.
+    if (
+      input.codeKind === "authenticator" &&
+      !(await claimAuthenticatorCode(deps.identityDb, response.user.id, code))
+    ) {
+      const replayedSession = response.token;
+      if (replayedSession === undefined) {
+        throw new Error("Code verification returned no session to undo.");
+      }
+      await deps.identityDb.delete(sessions).where(eq(sessions.token, replayedSession));
+      return done({ kind: "invalid_code" });
+    }
     await recordSecurityEvent(deps.identityDb, "sign_in", response.user.id);
     return done({ kind: "signed_in" }, headers);
   } catch (error) {
@@ -247,12 +263,15 @@ export async function finishTwoFactorSetup(
   deps: FlowDependencies,
   input: { readonly code: string; readonly headers: Headers },
 ): Promise<FlowResult<SetupFinishOutcome>> {
+  const code = input.code.replace(/[\s-]/g, "");
   try {
     const { headers, response } = await deps.auth.api.verifyTOTP({
-      body: { code: input.code.replace(/[\s-]/g, ""), trustDevice: false },
+      body: { code, trustDevice: false },
       headers: input.headers,
       returnHeaders: true,
     });
+    // The confirming code must not also work for a sign-in moments later.
+    await claimAuthenticatorCode(deps.identityDb, response.user.id, code);
     await recordSecurityEvent(
       deps.identityDb,
       "two_factor_enabled",
