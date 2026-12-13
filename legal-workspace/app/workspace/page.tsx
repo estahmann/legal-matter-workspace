@@ -60,7 +60,7 @@ export default async function WorkspacePage() {
   if (resolution.kind === "none") {
     return (
       <AppShell displayName={resolution.session.displayName}>
-        <h1 className="text-3xl font-semibold">
+        <h1 className="text-3xl font-medium">
           You don&apos;t have access to a department
         </h1>
         <Alert
@@ -81,7 +81,7 @@ export default async function WorkspacePage() {
   if (resolution.kind === "choose") {
     return (
       <AppShell displayName={resolution.session.displayName}>
-        <h1 className="text-3xl font-semibold">
+        <h1 className="text-3xl font-medium">
           Welcome, {resolution.session.displayName}
         </h1>
         <p className="text-ink-muted">
@@ -110,7 +110,7 @@ export default async function WorkspacePage() {
     >
       <div>
         <p className="text-sm text-ink-muted">{department.name}</p>
-        <h1 className="mt-1 text-3xl font-semibold">
+        <h1 className="mt-1 text-3xl font-medium">
           Welcome, {session.displayName}
         </h1>
         <p className="mt-2 text-ink-muted">
@@ -136,7 +136,10 @@ export default async function WorkspacePage() {
       <div className="grid gap-4 sm:grid-cols-2">
         {isAdministrator ? (
           <section className={card} aria-labelledby="people-heading">
-            <h2 id="people-heading" className="text-lg font-semibold">
+            <h2
+              id="people-heading"
+              className="text-[22px] leading-[30px] font-medium"
+            >
               People and access
             </h2>
             <p className="text-ink-muted">
@@ -152,7 +155,10 @@ export default async function WorkspacePage() {
           </section>
         ) : null}
         <section className={card} aria-labelledby="account-heading">
-          <h2 id="account-heading" className="text-lg font-semibold">
+          <h2
+            id="account-heading"
+            className="text-[22px] leading-[30px] font-medium"
+          >
             Your account
           </h2>
           <p className="text-ink-muted">

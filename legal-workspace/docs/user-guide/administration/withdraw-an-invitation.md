@@ -12,7 +12,7 @@ Legal Administrator.
 
 1. On your workspace, select **Manage people**.
 2. Under **Invitations**, find the person and select **Withdraw**.
-3. Read the message "The link in their email will stop working." and select **Withdraw invitation**.
+3. A panel asks, for example, **Withdraw Morgan Ellis's invitation?** Read the message "The link in their email will stop working." and select **Withdraw invitation**. To keep the invitation, select **Cancel**.
 
 ## What happens next
 

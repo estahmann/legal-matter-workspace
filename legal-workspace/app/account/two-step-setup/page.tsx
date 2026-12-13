@@ -18,7 +18,7 @@ export default async function TwoStepSetupPage() {
           <p className="text-sm text-ink-muted">
             Welcome, {session.displayName}
           </p>
-          <h1 className="mt-1 text-3xl font-semibold">
+          <h1 className="mt-1 text-3xl font-medium">
             Set up two-step verification
           </h1>
           <p className="mt-2 leading-relaxed text-ink-muted">

@@ -1,62 +1,82 @@
 @import "tailwindcss";
 
 /*
- * Legal Workspaces theme (LW-004 first use; LW-042 owns and documents it).
- * Semantic tokens only: components say "ink" or "danger", never a hex value,
- * so the light and dark themes stay in one place. Every text pair meets
- * WCAG 2.2 AA 4.5:1 and every control edge 3:1 in both themes; the measured
- * ratios are recorded in DEVELOPMENT_STATUS.md.
+ * Legal Workspaces theme (LW-042). Navy on cream, serif headings, one orange
+ * spark; at night, cream on midnight blue. Semantic tokens only: components
+ * say "ink" or "danger", never a hex value, so both themes stay in one place.
+ * Every text pair meets WCAG 2.2 AA 4.5:1 and every control edge 3:1 in both
+ * themes; the measured ratios are in docs/design/foundation.md.
  */
 :root {
   color-scheme: light dark;
-  --lw-paper: #f3f5f8;
-  --lw-surface: #ffffff;
-  --lw-ink: #14202e;
-  --lw-ink-muted: #4a5868;
-  --lw-line: #d5dce4;
-  --lw-line-strong: #7a8797;
-  --lw-accent: #1d5c8c;
-  --lw-accent-hover: #164a72;
+  --lw-paper: #f5ece4;
+  --lw-surface: #fffbf7;
+  --lw-ink: #0f2b46;
+  --lw-ink-muted: #5c5a57;
+  --lw-line: #e5d9cd;
+  --lw-line-strong: #847e78;
+  --lw-accent: #0f2b46;
+  --lw-accent-hover: #1c3d5f;
   --lw-on-accent: #ffffff;
-  --lw-danger: #a2261c;
-  --lw-danger-ink: #7e1d15;
-  --lw-danger-bg: #fdecea;
-  --lw-danger-line: #f2c4bf;
+  --lw-accent-soft: #e2e8ef;
+  --lw-accent-soft-ink: #1c3d5f;
+  --lw-accent-soft-line: #b8c6d6;
+  --lw-brand-orange: #da5e2a;
+  --lw-brand-orange-light: #e8916a;
+  --lw-on-brand-orange: #0b1422;
+  --lw-danger: #761c26;
+  --lw-danger-ink: #5f161e;
+  --lw-danger-bg: #f8efee;
+  --lw-danger-line: #dcc1c1;
+  --lw-danger-fill: #761c26;
+  --lw-danger-fill-hover: #5f161e;
+  --lw-danger-fill-edge: #761c26;
+  --lw-on-danger: #ffffff;
   --lw-success: #1b6435;
   --lw-success-bg: #e6f4ea;
   --lw-success-line: #a9d5b5;
-  --lw-notice-ink: #6b4300;
-  --lw-notice-bg: #fff3d6;
-  --lw-notice-line: #e8c46a;
-  --lw-brand: #14202e;
-  --lw-on-brand: #e9eef4;
-  --lw-on-brand-muted: #a9b6c4;
+  --lw-notice-ink: #0f2b46;
+  --lw-notice-bg: #e4ecf5;
+  --lw-notice-line: #b3c5da;
+  --lw-brand: #0f2b46;
+  --lw-on-brand: #f5ece4;
+  --lw-on-brand-muted: #b4c0cc;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --lw-paper: #0e151d;
-    --lw-surface: #16202b;
-    --lw-ink: #e6ecf2;
-    --lw-ink-muted: #a7b4c2;
-    --lw-line: #2b3847;
-    --lw-line-strong: #6e7f92;
-    --lw-accent: #8dbde6;
-    --lw-accent-hover: #a9cfef;
-    --lw-on-accent: #0b1622;
-    --lw-danger: #f4a39b;
-    --lw-danger-ink: #f8c9c3;
-    --lw-danger-bg: #3b1613;
-    --lw-danger-line: #74302a;
+    --lw-paper: #131d2c;
+    --lw-surface: #1c2839;
+    --lw-ink: #f5ece4;
+    --lw-ink-muted: #a9b4c3;
+    --lw-line: #2c3a4f;
+    --lw-line-strong: #6c7d94;
+    --lw-accent: #a9c4e6;
+    --lw-accent-hover: #c0d4ee;
+    --lw-on-accent: #0b1422;
+    --lw-accent-soft: #1f3350;
+    --lw-accent-soft-ink: #a9c4e6;
+    --lw-accent-soft-line: #3f5a7c;
+    --lw-brand-orange: #da5e2a;
+    --lw-brand-orange-light: #f0a079;
+    --lw-on-brand-orange: #0b1422;
+    --lw-danger: #f2a39b;
+    --lw-danger-ink: #f6c8c3;
+    --lw-danger-bg: #3a1a24;
+    --lw-danger-line: #7a3040;
+    --lw-danger-fill: #761c26;
+    --lw-danger-fill-hover: #5f161e;
+    --lw-danger-fill-edge: #c45a66;
+    --lw-on-danger: #ffffff;
     --lw-success: #85d6a0;
-    --lw-success-bg: #10301d;
-    --lw-success-line: #2f6b45;
-    --lw-notice-ink: #f4cf7e;
-    --lw-notice-bg: #33270a;
-    --lw-notice-line: #7a5a17;
-    --lw-brand: #0a1018;
-    --lw-on-brand: #e6ecf2;
-    --lw-on-brand-muted: #a7b4c2;
+    --lw-success-bg: #133328;
+    --lw-success-line: #2f6b52;
+    --lw-notice-ink: #f5ece4;
+    --lw-notice-bg: #1f3350;
+    --lw-notice-line: #3f5a7c;
+    --lw-brand: #0c1421;
+    --lw-on-brand: #f5ece4;
+    --lw-on-brand-muted: #a9b4c3;
   }
 }
 
@@ -70,10 +90,20 @@
   --color-accent: var(--lw-accent);
   --color-accent-hover: var(--lw-accent-hover);
   --color-on-accent: var(--lw-on-accent);
+  --color-accent-soft: var(--lw-accent-soft);
+  --color-accent-soft-ink: var(--lw-accent-soft-ink);
+  --color-accent-soft-line: var(--lw-accent-soft-line);
+  --color-brand-orange: var(--lw-brand-orange);
+  --color-brand-orange-light: var(--lw-brand-orange-light);
+  --color-on-brand-orange: var(--lw-on-brand-orange);
   --color-danger: var(--lw-danger);
   --color-danger-ink: var(--lw-danger-ink);
   --color-danger-bg: var(--lw-danger-bg);
   --color-danger-line: var(--lw-danger-line);
+  --color-danger-fill: var(--lw-danger-fill);
+  --color-danger-fill-hover: var(--lw-danger-fill-hover);
+  --color-danger-fill-edge: var(--lw-danger-fill-edge);
+  --color-on-danger: var(--lw-on-danger);
   --color-success: var(--lw-success);
   --color-success-bg: var(--lw-success-bg);
   --color-success-line: var(--lw-success-line);
@@ -83,13 +113,21 @@
   --color-brand: var(--lw-brand);
   --color-on-brand: var(--lw-on-brand);
   --color-on-brand-muted: var(--lw-on-brand-muted);
-  /* System fonts until LW-042 decides on bundling a typeface; no font is
-     fetched from a third party at build or run time. */
+  /* Source Serif 4 is bundled with the app (@fontsource-variable, OFL); no
+     font is fetched from a third party at build or run time. */
+  --font-serif:
+    "Source Serif 4 Variable", "Source Serif 4", Georgia, "Times New Roman",
+    serif;
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   --font-mono:
     ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  /* Soft corners: fields md, messages lg, panels xl; buttons are pills. */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
 }
 
 body {
@@ -98,9 +136,31 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Page and section headings are serif; everything else is sans. */
+h1,
+h2 {
+  font-family: var(--font-serif);
+}
+
 :focus-visible {
   outline: 3px solid var(--lw-accent);
   outline-offset: 2px;
+}
+
+@keyframes lw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lw-spin {
+  animation: lw-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lw-spin {
+    animation: none;
+  }
 }
 
 @media print {
