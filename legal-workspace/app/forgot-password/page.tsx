@@ -11,7 +11,7 @@ export default function ForgotPasswordPage() {
     <AuthShell
       title="Forgot your password?"
       intro="Enter the email address you sign in with. We'll send you a link to choose a new password."
-      statement="Matters, contracts and deadlines for your legal department, in one place."
+      statement="Your matters, contracts and deadlines, as you left them. New work logged as it arrives, finished work cleared away."
       statementDetail="Changing your password signs you out everywhere else. Your two-step verification stays the same."
     >
       <ForgotForm />

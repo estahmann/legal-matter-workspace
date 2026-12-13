@@ -80,7 +80,7 @@ Self-hosted Better Auth 1.7.30 with invitations, passwords and authenticator-app
 | lib/identity/                               | Invitations, administration, notices, bootstrap and operator reset; typed errors for the database's custom SQLSTATEs                |
 | db/migrations/0002–0004                     | Better Auth tables, rate limits, events and notices; forced RLS, least-privilege grants, SECURITY DEFINER functions, notice trigger |
 | app/sign-in, app/invitation, app/account, … | Server actions and screens; no business rules in components                                                                         |
-| components/ui                               | Accessible field, button, alert and page shells on semantic theme tokens                                                            |
+| components/ui                               | Accessible buttons, fields, alerts, confirm step, DayLog and page shells on semantic theme tokens; see docs/design/foundation.md    |
 | scripts/auth/                               | Operator tools (bootstrap invitation, two-step reset); local databases only                                                         |
 | tests/db/sign-in.test.ts                    | Real-database tests of every flow, limit and privilege rule                                                                         |
 

@@ -19,20 +19,26 @@ export default async function SecurityPage() {
         <Link href="/workspace" className="text-sm text-accent underline">
           Back to your workspace
         </Link>
-        <h1 className="mt-2 text-3xl font-semibold">Sign-in and security</h1>
+        <h1 className="mt-2 text-3xl font-medium">Sign-in and security</h1>
         <p className="mt-2 text-ink-muted">
           Signed in as {session.email}. Two-step verification is on for your
           account.
         </p>
       </div>
       <section className={section} aria-labelledby="password-heading">
-        <h2 id="password-heading" className="text-xl font-semibold">
+        <h2
+          id="password-heading"
+          className="text-[22px] leading-[30px] font-medium"
+        >
           Change your password
         </h2>
         <ChangePasswordForm />
       </section>
       <section className={section} aria-labelledby="codes-heading">
-        <h2 id="codes-heading" className="text-xl font-semibold">
+        <h2
+          id="codes-heading"
+          className="text-[22px] leading-[30px] font-medium"
+        >
           Recovery codes
         </h2>
         <p className="text-ink-muted">
@@ -41,7 +47,10 @@ export default async function SecurityPage() {
         <NewRecoveryCodesForm />
       </section>
       <section className={section} aria-labelledby="phone-heading">
-        <h2 id="phone-heading" className="text-xl font-semibold">
+        <h2
+          id="phone-heading"
+          className="text-[22px] leading-[30px] font-medium"
+        >
           New phone?
         </h2>
         <p className="text-ink-muted">

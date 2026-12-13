@@ -26,7 +26,7 @@ export function RecoveryCodeList({
     URL.revokeObjectURL(url);
   };
   const button =
-    "h-11 cursor-pointer rounded-md border border-line-strong bg-surface px-4 hover:bg-paper";
+    "h-11 cursor-pointer rounded-full border border-line-strong bg-surface px-5 hover:bg-paper";
   return (
     <div className="flex flex-col gap-4">
       <ul

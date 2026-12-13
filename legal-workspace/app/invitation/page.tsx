@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 const STATEMENT =
-  "Matters, contracts and deadlines for your legal department, in one place.";
+  "Your matters, contracts and deadlines, as you left them. New work logged as it arrives, finished work cleared away.";
 
 function Closed({
   title,

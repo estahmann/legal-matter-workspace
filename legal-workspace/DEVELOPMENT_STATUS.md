@@ -1,4 +1,34 @@
-# Development status — December 12, 2026
+# Development status — December 13, 2026
+
+## LW-042 in progress: approved design ported to the app
+
+December 13, 2026, branch codex/lw-042-design-foundation, stacked on codex/lw-004-independent-sign-in because the screens it restyles exist only there; its pull request merges after LW-004's. LW-042 stays Ready (in progress): criterion 1 is partly met, criteria 2 and 3 are not. Foundation: [docs/design/foundation.md](docs/design/foundation.md).
+
+### What changed
+
+- The user approved a design system on December 13, 2026 (a private artifact): navy on cream with serif headings and one orange spark; cream on midnight blue in dark mode; claret for removing things; notice alerts in navy on light blue. Its tokens replace the LW-004 theme in app/globals.css.
+- Source Serif 4 is bundled from @fontsource-variable/source-serif-4 5.3.2 (exact pin, SIL Open Font License); the user chose it over Newsreader. No font is fetched from a third party.
+- Restyled shared components (pill buttons with a pending spinner, softer corners, new alert tones, new logo) and every existing screen's headings. Signed-out pages and the home page carry the approved promise: "Your matters, contracts and deadlines, as you left them. New work logged as it arrives, finished work cleared away."
+- New components: ConfirmStep and CancelConfirm (withdraw, remove access and reset two-step verification on the People page now open a confirm panel with **Cancel**), Icon, Logo and DayLog. DayLog is not on any screen yet; LW-007 and the attorney home will use it.
+- The removal message now says "Legal Workspaces" (it said "Legal Workspace").
+- User guide: the three administration pages describe the confirm panel, and "What's new" has a December 13, 2026 entry.
+
+### Acceptance evidence
+
+1. **Criterion 1 (partly met).** Principles, colour tokens for both themes, contrast, type scale, spacing, corners, focus and status rules are recorded in docs/design/foundation.md and implemented as Tailwind tokens. Contrast was computed for every key pair in both themes from the values in app/globals.css; all pass WCAG 2.2 AA (text 4.5:1, edges 3:1). Buttons, fields, messages and a confirm step are shared components that existing screens use. **Not met yet:** tables and modal dialogs are still page-level patterns.
+2. **Criterion 2 (not met).** The user reviewed and approved sign-in screens, the People page patterns and the attorney home (DayLog) in the design system artifact. Prototypes of the matter list with the concurrent-editing indicator and of a contract record have not been made, and no backlog decisions have been recorded from the review yet.
+3. **Criterion 3 (not met).** No usability or accessibility test plan has been written.
+
+### Checks run
+
+- npm run check passed: formatting, docs check, lint, strict types, production build and the 7 smoke tests.
+- npm audit: 0 vulnerabilities.
+- In the browser against the local development server: the sign-in page in light and dark mode; on a temporary page (not committed) with fictional data, DayLog (Done with Undo and the Done today record), all four alert tones, a field, primary and secondary buttons, and the confirm step, including **Cancel** closing it and returning focus to the action. The serif loaded from the bundle.
+
+### Limitations
+
+- No keyboard-only, screen-reader or zoom test was run; contrast was computed, not measured on screen.
+- The People page's confirm steps were not exercised end to end in the browser with a signed-in Legal Administrator.
 
 ## LW-004 complete: independent sign-in and two-step verification
 

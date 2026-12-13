@@ -37,7 +37,7 @@ export default async function SignInPage({
     <AuthShell
       title="Sign in"
       intro="Use the email address your invitation was sent to."
-      statement="Matters, contracts and deadlines for your legal department, in one place."
+      statement="Your matters, contracts and deadlines, as you left them. New work logged as it arrives, finished work cleared away."
       statementDetail="Each department's information stays separate. Only people your Legal Administrator invites can sign in."
     >
       {shown ? (

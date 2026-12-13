@@ -16,7 +16,7 @@ export default async function ResetPasswordPage({
   return (
     <AuthShell
       title="Choose a new password"
-      statement="Matters, contracts and deadlines for your legal department, in one place."
+      statement="Your matters, contracts and deadlines, as you left them. New work logged as it arrives, finished work cleared away."
       statementDetail="Saving a new password signs you out everywhere else. Your two-step verification stays the same."
     >
       {isPasswordResetToken(token) ? (

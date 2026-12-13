@@ -40,7 +40,7 @@ export function Field({
         id={id}
         aria-describedby={describedBy || undefined}
         aria-invalid={error ? true : undefined}
-        className={`h-11 rounded-md border bg-surface px-3 text-base text-ink ${
+        className={`h-11 rounded-md border bg-surface px-4 text-base text-ink ${
           error ? "border-danger" : "border-line-strong"
         } ${mono ? "font-mono tracking-widest" : ""}`}
         {...input}

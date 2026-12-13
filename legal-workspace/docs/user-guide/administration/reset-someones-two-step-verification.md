@@ -15,9 +15,9 @@ Legal Administrator. Use this only for someone who has lost both their authentic
 
 1. On your workspace, select **Manage people**.
 2. Under **Members**, find the person and select **Reset two-step verification**.
-3. Read the message: "Only for someone who has lost both their authenticator and their recovery codes. Their sessions end, and they set it up again when they next sign in."
+3. A panel asks, for example, **Reset Daniel Okafor's two-step verification?** Read the message: "Only for someone who has lost both their authenticator and their recovery codes. Their sessions end, and they set it up again when they next sign in."
 4. Select the confirmation, for example **I've confirmed I'm speaking with Daniel Okafor, for example in person or on a video call.**
-5. Select **Reset two-step verification**.
+5. Select **Reset two-step verification**. To leave it as it is, select **Cancel** instead.
 
 ## What happens next
 

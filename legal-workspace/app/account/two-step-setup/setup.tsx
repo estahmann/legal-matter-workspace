@@ -75,7 +75,10 @@ function PasswordStep({
 }) {
   return (
     <section className={card} aria-labelledby="password-heading">
-      <h2 id="password-heading" className="text-xl font-semibold">
+      <h2
+        id="password-heading"
+        className="text-[22px] leading-[30px] font-medium"
+      >
         Confirm your password
       </h2>
       <p className="leading-relaxed text-ink-muted">
@@ -114,7 +117,7 @@ function ScanStep({
 }) {
   return (
     <section className={card} aria-labelledby="scan-heading">
-      <h2 id="scan-heading" className="text-xl font-semibold">
+      <h2 id="scan-heading" className="text-[22px] leading-[30px] font-medium">
         Add Legal Workspaces to your authenticator app
       </h2>
       <div className="flex flex-wrap items-start gap-7">
@@ -179,7 +182,7 @@ function CodesStep({ codes }: { readonly codes: readonly string[] }) {
       <Alert tone="success" title="Two-step verification is on.">
         You&apos;ve been signed out everywhere else.
       </Alert>
-      <h2 id="codes-heading" className="text-xl font-semibold">
+      <h2 id="codes-heading" className="text-[22px] leading-[30px] font-medium">
         Save your recovery codes
       </h2>
       <p className="leading-relaxed text-ink-muted">
@@ -200,7 +203,7 @@ function CodesStep({ codes }: { readonly codes: readonly string[] }) {
       {saved ? (
         <Link
           href="/workspace"
-          className="no-print inline-flex h-11 items-center self-start rounded-md bg-accent px-5 font-semibold text-on-accent hover:bg-accent-hover"
+          className="no-print inline-flex h-11 items-center self-start rounded-full bg-accent px-5 font-semibold text-on-accent hover:bg-accent-hover"
         >
           Continue to Legal Workspaces
         </Link>

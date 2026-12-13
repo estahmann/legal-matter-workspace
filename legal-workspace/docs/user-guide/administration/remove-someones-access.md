@@ -13,7 +13,7 @@ Legal Administrator. Use this when someone leaves the department or no longer ne
 
 1. On your workspace, select **Manage people**.
 2. Under **Members**, find the person and select **Remove access**.
-3. Read the message, for example "Daniel Okafor will no longer be able to open this department. Their work stays in Legal Workspaces.", and select **Remove access**.
+3. A panel asks, for example, **Remove Daniel Okafor's access?** Read the message, for example "Daniel Okafor will no longer be able to open this department. Their work stays in Legal Workspaces.", and select **Remove access**. To keep their access, select **Cancel**.
 
 ## What happens next
 

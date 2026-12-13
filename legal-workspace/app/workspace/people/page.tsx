@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
+import { CancelConfirm, ConfirmStep } from "@/components/ui/confirm-step";
 import { AppShell } from "@/components/ui/shells";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { formatUtc } from "@/lib/auth/emails";
@@ -80,7 +81,7 @@ export default async function PeoplePage({
         <Link href="/workspace" className="text-sm text-accent underline">
           Back to your workspace
         </Link>
-        <h1 className="mt-2 text-3xl font-semibold">People</h1>
+        <h1 className="mt-2 text-3xl font-medium">People</h1>
         <p className="mt-2 text-ink-muted">
           Who can use Legal Workspaces in {workspace.department.name}.
           You&apos;re notified by email when someone joins, and when another
@@ -92,7 +93,10 @@ export default async function PeoplePage({
       {refusedMessage ? <Alert tone="error" title={refusedMessage} /> : null}
 
       <section className={section} aria-labelledby="invite-heading">
-        <h2 id="invite-heading" className="text-xl font-semibold">
+        <h2
+          id="invite-heading"
+          className="text-[22px] leading-[30px] font-medium"
+        >
           Invite someone
         </h2>
         <InviteForm
@@ -102,7 +106,10 @@ export default async function PeoplePage({
       </section>
 
       <section className={section} aria-labelledby="invitations-heading">
-        <h2 id="invitations-heading" className="text-xl font-semibold">
+        <h2
+          id="invitations-heading"
+          className="text-[22px] leading-[30px] font-medium"
+        >
           Invitations
         </h2>
         {overview.invitations.length === 0 ? (
@@ -152,13 +159,13 @@ export default async function PeoplePage({
                       </span>
                     </td>
                     <td className={cell}>
-                      <details>
-                        <summary className="cursor-pointer text-accent underline">
-                          Withdraw
-                        </summary>
+                      <ConfirmStep
+                        action="Withdraw"
+                        title={`Withdraw ${invitation.displayName}'s invitation?`}
+                      >
                         <form
                           action={withdrawInvitationAction}
-                          className="mt-3 flex flex-col gap-2"
+                          className="flex flex-col gap-4"
                         >
                           <input
                             type="hidden"
@@ -168,14 +175,18 @@ export default async function PeoplePage({
                           <p className="text-ink-muted">
                             The link in their email will stop working.
                           </p>
-                          <SubmitButton
-                            variant="danger"
-                            pendingLabel="Withdrawing…"
-                          >
-                            Withdraw invitation
-                          </SubmitButton>
+                          <div className="flex flex-wrap gap-3">
+                            <SubmitButton
+                              variant="danger"
+                              icon="bin"
+                              pendingLabel="Withdrawing…"
+                            >
+                              Withdraw invitation
+                            </SubmitButton>
+                            <CancelConfirm />
+                          </div>
                         </form>
-                      </details>
+                      </ConfirmStep>
                     </td>
                   </tr>
                 ))}
@@ -190,7 +201,10 @@ export default async function PeoplePage({
       </section>
 
       <section className={section} aria-labelledby="members-heading">
-        <h2 id="members-heading" className="text-xl font-semibold">
+        <h2
+          id="members-heading"
+          className="text-[22px] leading-[30px] font-medium"
+        >
           Members
         </h2>
         <div className="overflow-x-auto">
@@ -230,13 +244,14 @@ export default async function PeoplePage({
                     <td className={cell}>
                       {isYou ? null : (
                         <div className="flex flex-col gap-3">
-                          <details>
-                            <summary className="cursor-pointer text-accent underline">
-                              Reset two-step verification
-                            </summary>
+                          <ConfirmStep
+                            action="Reset two-step verification"
+                            title={`Reset ${member.displayName}'s two-step verification?`}
+                            icon={null}
+                          >
                             <form
                               action={resetTwoStepAction}
-                              className="mt-3 flex flex-col gap-2"
+                              className="flex flex-col gap-4"
                             >
                               <input
                                 type="hidden"
@@ -261,21 +276,24 @@ export default async function PeoplePage({
                                 {member.displayName}, for example in person or
                                 on a video call.
                               </label>
-                              <SubmitButton
-                                variant="danger"
-                                pendingLabel="Resetting…"
-                              >
-                                Reset two-step verification
-                              </SubmitButton>
+                              <div className="flex flex-wrap gap-3">
+                                <SubmitButton
+                                  variant="danger"
+                                  pendingLabel="Resetting…"
+                                >
+                                  Reset two-step verification
+                                </SubmitButton>
+                                <CancelConfirm />
+                              </div>
                             </form>
-                          </details>
-                          <details>
-                            <summary className="cursor-pointer text-accent underline">
-                              Remove access
-                            </summary>
+                          </ConfirmStep>
+                          <ConfirmStep
+                            action="Remove access"
+                            title={`Remove ${member.displayName}'s access?`}
+                          >
                             <form
                               action={removeAccessAction}
-                              className="mt-3 flex flex-col gap-2"
+                              className="flex flex-col gap-4"
                             >
                               <input
                                 type="hidden"
@@ -285,16 +303,20 @@ export default async function PeoplePage({
                               <p className="text-ink-muted">
                                 {member.displayName} will no longer be able to
                                 open this department. Their work stays in Legal
-                                Workspace.
+                                Workspaces.
                               </p>
-                              <SubmitButton
-                                variant="danger"
-                                pendingLabel="Removing…"
-                              >
-                                Remove access
-                              </SubmitButton>
+                              <div className="flex flex-wrap gap-3">
+                                <SubmitButton
+                                  variant="danger"
+                                  icon="bin"
+                                  pendingLabel="Removing…"
+                                >
+                                  Remove access
+                                </SubmitButton>
+                                <CancelConfirm />
+                              </div>
                             </form>
-                          </details>
+                          </ConfirmStep>
                         </div>
                       )}
                     </td>
@@ -307,7 +329,10 @@ export default async function PeoplePage({
       </section>
 
       <section className={section} aria-labelledby="activity-heading">
-        <h2 id="activity-heading" className="text-xl font-semibold">
+        <h2
+          id="activity-heading"
+          className="text-[22px] leading-[30px] font-medium"
+        >
           Recent access activity
         </h2>
         {overview.activity.length === 0 ? (
