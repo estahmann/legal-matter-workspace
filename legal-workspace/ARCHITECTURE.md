@@ -6,7 +6,7 @@ Next.js App Router, React, strict TypeScript, Tailwind CSS, ESLint and npm lockf
 
 ## Planned boundaries (not implemented)
 
-Keep future UI components reusable and service/domain logic separate from UI. Use Next.js server capabilities and route handlers with modular services. PostgreSQL with Drizzle ORM/Kit and node-postgres is selected for development in [ADR-001](docs/decisions/001-postgresql-orm.md). Self-hosted Better Auth with independent invite-based email/password and authenticator MFA is selected in [ADR-002](docs/decisions/002-identity.md), after comparison with WorkOS/Auth0. The tenant data boundary is implemented by LW-003; see the section below. Better Auth is not installed, and no external identity service was purchased or account created. Add shadcn/ui, Lucide and TanStack Table when actual UI tickets need them.
+Keep future UI components reusable and service/domain logic separate from UI. Use Next.js server capabilities and route handlers with modular services. PostgreSQL with Drizzle ORM/Kit and node-postgres is selected for development in [ADR-001](docs/decisions/001-postgresql-orm.md). Self-hosted Better Auth with independent invite-based email/password and authenticator MFA is selected in [ADR-002](docs/decisions/002-identity.md), after comparison with WorkOS/Auth0. The tenant data boundary is implemented by LW-003 and sign-in by LW-004 ([ADR-003](docs/decisions/003-identity-mapping-and-sign-in.md)); see the sections below. No external identity service was purchased or account created. Add shadcn/ui, Lucide and TanStack Table when actual UI tickets need them.
 
 Before storing any matters, implement tenant scoping at every data boundary, server-side authorization, matter permissions and ethical walls. Design retention, legal holds, encryption, audit history, residency and AI processing controls explicitly. Do not log confidential narratives or expose secrets to clients. SOC 2 readiness is a design goal, not a certification or implemented control.
 
@@ -65,3 +65,31 @@ Every new tenant-domain table must:
 5. Be accessed only through withTenantContext, and gain isolation tests for cross-tenant read, write and reassignment.
 
 Published migrations are append-only. Never use drizzle-kit push. CI fails if lib/db/schema.ts changes without a committed migration.
+
+## LW-004 sign-in boundary (implemented)
+
+Self-hosted Better Auth 1.7.30 with invitations, passwords and authenticator-app two-step verification. Decisions and tradeoffs are in [ADR-003](docs/decisions/003-identity-mapping-and-sign-in.md); the operator runbook is in README.md "Local sign-in"; end-user instructions are in the [user guide](docs/user-guide/README.md).
+
+| Path                                        | Responsibility                                                                                                                      |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| lib/auth/create-auth.ts                     | Better Auth instance: explicit table map onto identity.\*, signup off, session and two-factor policy, redacted logger               |
+| lib/auth/config.ts, lib/auth/policy.ts      | Environment parsing that fails closed in production; every limit, lifetime and threshold in one place                               |
+| lib/auth/flows.ts                           | Sign-in, code, setup, password and recovery-code flows: abuse limits, one-time codes and the security events they record            |
+| lib/auth/server.ts                          | Server-only service wiring (lw_identity and lw_app connections, mailer) and after-response notice sending                           |
+| lib/auth/session.ts                         | Verified session, idle limit, workspace resolution and guards: requireSignedIn, requireVerified, requireWorkspace                   |
+| lib/identity/                               | Invitations, administration, notices, bootstrap and operator reset; typed errors for the database's custom SQLSTATEs                |
+| db/migrations/0002–0004                     | Better Auth tables, rate limits, events and notices; forced RLS, least-privilege grants, SECURITY DEFINER functions, notice trigger |
+| app/sign-in, app/invitation, app/account, … | Server actions and screens; no business rules in components                                                                         |
+| components/ui                               | Accessible field, button, alert and page shells on semantic theme tokens                                                            |
+| scripts/auth/                               | Operator tools (bootstrap invitation, two-step reset); local databases only                                                         |
+| tests/db/sign-in.test.ts                    | Real-database tests of every flow, limit and privilege rule                                                                         |
+
+Request flow: a server action or page calls a guard in lib/auth/session.ts. The guard verifies the session with Better Auth (cookies, expiry, the idle limit and two-step status), resolves the department from the person's active memberships and opens withTenantContext with the verified user ID. Better Auth's HTTP handler is not mounted.
+
+Rules for new code:
+
+1. Every protected page and server action starts with requireVerified() or requireWorkspace() (requireLegalAdministrator() for administration). Middleware and client checks are never the control.
+2. Take the user ID only from the verified session, never from input. A department ID from input or a cookie is a request that the database must confirm.
+3. Account and access changes go through the identity functions so they are audited and notified. Never write identity.security_events or identity.notifications directly from the application.
+4. Build Better Auth request headers with requestHeaders(), never the raw headers() value.
+5. Nothing derived from a token, code, secret or session goes to logs, errors, URLs other than the emailed link, or the client beyond the screen that shows it once.

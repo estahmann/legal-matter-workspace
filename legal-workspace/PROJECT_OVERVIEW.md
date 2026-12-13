@@ -1,4 +1,4 @@
-# Legal Workspace
+# Legal Workspaces
 
 Platform-independent SaaS for in-house legal teams. Principle: capture more information while asking attorneys to do less.
 

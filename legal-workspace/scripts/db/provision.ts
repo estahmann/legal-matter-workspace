@@ -1,5 +1,5 @@
 /**
- * Idempotently create Legal Workspace roles and databases (LW-003).
+ * Idempotently create Legal Workspaces roles and databases (LW-003).
  * Usage: tsx scripts/db/provision.ts
  */
 import { runCli } from "./config";

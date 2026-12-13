@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Legal Workspace: Start development server",
+      "label": "Legal Workspaces: Start development server",
       "type": "shell",
       "command": "npm",
       "args": ["run", "dev"],
@@ -35,7 +35,7 @@
       }
     },
     {
-      "label": "Legal Workspace: Check types",
+      "label": "Legal Workspaces: Check types",
       "type": "shell",
       "command": "npm",
       "args": ["run", "typecheck"],
@@ -49,7 +49,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Legal Workspace: Lint",
+      "label": "Legal Workspaces: Lint",
       "type": "shell",
       "command": "npm",
       "args": ["run", "lint"],
@@ -63,7 +63,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Legal Workspace: Build",
+      "label": "Legal Workspaces: Build",
       "type": "shell",
       "command": "npm",
       "args": ["run", "build"],
@@ -77,7 +77,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Legal Workspace: Format files",
+      "label": "Legal Workspaces: Format files",
       "type": "shell",
       "command": "npm",
       "args": ["run", "format"],
@@ -91,7 +91,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Legal Workspace: Check formatting",
+      "label": "Legal Workspaces: Check formatting",
       "type": "shell",
       "command": "npm",
       "args": ["run", "format:check"],
@@ -105,7 +105,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Legal Workspace: Run smoke test (build first)",
+      "label": "Legal Workspaces: Run smoke test (build first)",
       "type": "shell",
       "command": "npm",
       "args": ["run", "test"],
@@ -119,7 +119,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Legal Workspace: Run all checks",
+      "label": "Legal Workspaces: Run all checks",
       "type": "shell",
       "command": "npm",
       "args": ["run", "check"],

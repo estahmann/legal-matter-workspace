@@ -1,4 +1,4 @@
-# Legal Workspace — replacement product blueprint R1
+# Legal Workspaces — replacement product blueprint R1
 
 Source: user-supplied application requirements and Outlook/adoption conversation. Created December 12, 2026 after the user authorized a replacement plan. This document is newly authored; it is not recovered Version 2 material. See ../DEVELOPMENT_PLAN.md and tickets.csv.
 

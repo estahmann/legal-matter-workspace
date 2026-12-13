@@ -91,9 +91,9 @@ test(
         assert.match(response.headers.get("content-type") ?? "", /text\/html/);
         html = await response.text();
         assert.match(html, /<html[^>]*lang="en"/);
-        assert.match(html, /<title>Legal Workspace<\/title>/);
+        assert.match(html, /<title>Legal Workspaces<\/title>/);
         assert.match(html, /<h1\b[^>]*>[^<]+/);
-        assert.match(html, /No accounts or matter data are connected/);
+        assert.match(html, /Sign-in works with fictional accounts only/);
       },
     );
 
@@ -127,6 +127,70 @@ test(
         }
       },
     );
+
+    await t.test("every response carries the security headers", async () => {
+      const home = await get("/");
+      await home.arrayBuffer();
+      assert.equal(home.headers.get("x-frame-options"), "DENY");
+      assert.equal(home.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(
+        home.headers.get("referrer-policy"),
+        "strict-origin-when-cross-origin",
+      );
+      assert.equal(home.headers.get("x-powered-by"), null);
+      for (const path of ["/invitation", "/reset-password"]) {
+        const response = await get(path);
+        await response.arrayBuffer();
+        assert.equal(
+          response.headers.get("referrer-policy"),
+          "no-referrer",
+          `${path} must not leak its token in a Referer`,
+        );
+      }
+    });
+
+    await t.test("signed-out visitors are sent to sign in", async () => {
+      for (const path of [
+        "/workspace",
+        "/workspace/people",
+        "/account/security",
+        "/account/two-step-setup",
+        "/sign-in/verify",
+      ]) {
+        const response = await fetch(new URL(path, baseUrl), {
+          redirect: "manual",
+          signal: AbortSignal.timeout(5000),
+        });
+        await response.arrayBuffer();
+        assert.ok(
+          [303, 307, 308].includes(response.status),
+          `${path} answered ${response.status}, expected a redirect`,
+        );
+        assert.equal(
+          new URL(response.headers.get("location") ?? "", baseUrl).pathname,
+          "/sign-in",
+          `${path} must redirect to /sign-in`,
+        );
+      }
+    });
+
+    await t.test("sign-in pages render without a session", async () => {
+      const signIn = await get("/sign-in");
+      assert.equal(signIn.status, 200);
+      const signInHtml = await signIn.text();
+      assert.match(signInHtml, /<h1\b[^>]*>Sign in<\/h1>/);
+      assert.match(
+        signInHtml,
+        /<label[^>]*for="email"[^>]*>Email address<\/label>/,
+      );
+      assert.match(
+        signInHtml,
+        /<label[^>]*for="password"[^>]*>Password<\/label>/,
+      );
+      const reset = await get("/reset-password");
+      assert.equal(reset.status, 200);
+      assert.match(await reset.text(), /This link can(?:&#x27;|')t be used\./);
+    });
 
     await t.test("unknown routes return 404", async () => {
       const response = await get("/__smoke_missing_route__");

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project-local PostgreSQL cluster for Legal Workspace development (LW-003).
+# Project-local PostgreSQL cluster for Legal Workspaces development (LW-003).
 #
 # Operates ONLY on the dedicated data directory below. It never touches other
 # clusters, never kills processes by PID or port, and never prints secrets.
@@ -51,7 +51,7 @@ cmd_init() {
   if [[ ! -f "$SECRETS_FILE" ]]; then
     umask 077
     {
-      echo "# Generated local-only credentials for the Legal Workspace dev cluster."
+      echo "# Generated local-only credentials for the Legal Workspaces dev cluster."
       echo "# Never commit, print or reuse these outside this machine."
       echo "LW_DB_ADMIN_PASSWORD=$(openssl rand -hex 24)"
       echo "LW_DB_MIGRATOR_PASSWORD=$(openssl rand -hex 24)"
@@ -71,7 +71,7 @@ cmd_init() {
 
   cat >>"$DATA_DIR/postgresql.conf" <<CONF
 
-# --- Legal Workspace project-local settings ---
+# --- Legal Workspaces project-local settings ---
 listen_addresses = '127.0.0.1'
 port = $PORT
 unix_socket_directories = ''
@@ -79,7 +79,7 @@ password_encryption = 'scram-sha-256'
 CONF
 
   cat >"$DATA_DIR/pg_hba.conf" <<HBA
-# Legal Workspace: loopback TCP only, password (SCRAM) authentication.
+# Legal Workspaces: loopback TCP only, password (SCRAM) authentication.
 # TYPE  DATABASE  USER  ADDRESS        METHOD
 host    all       all   127.0.0.1/32   scram-sha-256
 HBA

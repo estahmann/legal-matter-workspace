@@ -1,5 +1,73 @@
 # Development status — December 12, 2026
 
+## LW-004 complete: independent sign-in and two-step verification
+
+December 12, 2026, branch codex/lw-004-independent-sign-in, rebased onto main at 9704912. All three criteria have local evidence below. Hosted CI results are recorded on the pull request, which merges only after they pass. LW-005 is now Ready; LW-042 stays Ready. Design and tradeoffs: [ADR-003](docs/decisions/003-identity-mapping-and-sign-in.md). Runbook: README.md "Local sign-in". End-user instructions: the [user guide](docs/user-guide/README.md).
+
+### Acceptance evidence
+
+1. **Criterion 1: sign-in and sign-out, invitations, verified recovery, and two-step enrolment, challenge and recovery, with tests for success, expired tokens and abuse limits.** Self-hosted Better Auth 1.7.30 (exact pin), with signup disabled. Accounts are created only by accepting a single-use, email-bound, 7-day invitation whose token is stored as a SHA-256 digest. Two-step verification uses authenticator-app TOTP with 10 encrypted, single-use recovery codes and is required before any department opens. Recovery covers password reset by one-hour single-use link, sign-in with a recovery code, a Legal Administrator reset under the access policy's conditions, and an operator reset for people no Legal Administrator may reset. tests/db/sign-in.test.ts runs 32 tests against the real test database, all passing. Success paths: invitation, acceptance, password then code, recovery code, sign-out, recovery-code renewal and password change. Expired and replayed tokens: an expired invitation, an invitation replaced by a newer one, an accepted invitation used again, an expired reset link, a reset link used twice, a replayed authenticator code and a recovery code used twice. Abuse limits: per-account password limiting before the password is checked, and the 10-wrong-codes lockout that refuses even a right code. Also covered: rate-limit and same-answer checks on password resets, administrator and operator reset rules and notices, handover, and least privilege for both runtime roles.
+2. **Criterion 2: server-verified sessions, secure settings and revocation; no anonymous access; secrets server-side.** Every protected page and action verifies the session on the server (lib/auth/session.ts). The verified user ID is the only user ID passed to withTenantContext, and the department cookie is only a preference that the database re-checks. Sessions end 8 hours after sign-in or after 30 minutes idle, and tests confirm both limits and that ended sessions can't be reused. Turning on two-step verification, changing or resetting a password, a two-step reset and removing someone's last membership all revoke sessions (tested). The cookie cache is off, so revocation applies on the next request. Better Auth's HTTP handler is not mounted, so the only entry points are Origin-checked server actions. The smoke tests (7, all passing) confirm that anonymous requests to /workspace, /workspace/people, /account/security, /account/two-step-setup and /sign-in/verify are redirected to /sign-in, that every response carries the security headers (no-referrer on token pages, no X-Powered-By), and that the sign-in pages render without a session. Secrets live only in server-only modules and the ignored .env.local. lw_app cannot read sign-in secrets or the notice queue, and lw_identity cannot administer or write events or notices (tested). Production configuration fails closed: a real `next start` without HTTPS, a trusted client-address header and a mail transport answered 500 with the generic error page and logged AuthConfigError.
+3. **Criterion 3: fictional test accounts or a local identity test setup; optional providers documented, not claimed.** `npm run auth:bootstrap` invites a department's first Legal Administrator into a seeded fictional department. Emails go to the private development mailbox, and README.md "Local sign-in" is the runbook. The test suite creates its own fictional members. ADR-003 section 11 documents how Microsoft and Google sign-in and enterprise SAML/OIDC will be configured and tested: separate off-by-default settings, linking only after a signed-in confirmation, a multi-factor assurance gate, and the protocol, linking and deprovisioning tests required first. None is enabled, and none is claimed.
+
+### End-to-end check against the development server
+
+A scripted check (kept outside the repository) drove the running development server the way a browser without JavaScript does: plain form posts carrying the server-rendered hidden fields and an Origin header, with a cookie jar and RFC 6238 codes. Each run used a newly bootstrapped fictional Legal Administrator. The final run passed all 16 checks:
+
+1. The invitation email reaches the mailbox and opens the join page.
+2. A mismatched confirmation is refused without creating the account.
+3. Accepting leads to two-step setup.
+4. The workspace is locked until two-step verification is set up.
+5. A wrong password doesn't start setup.
+6. The QR code and key appear, a wrong code leaves setup required, and the right code turns it on.
+7. The workspace opens as Legal Administrator.
+8. Inviting a paralegal works.
+9. Legal Administrator plus Attorney is refused.
+10. Sign-out ends the session.
+11. A wrong password gives an error and no session.
+12. A replayed setup code is refused, no session survives, and the code page sends the person back to sign in.
+13. After starting again, a recovery code signs in, and only once.
+14. Changing the password keeps the current session.
+15. Forgot password answers unknown addresses the same way, its link works once, and a reset ends existing sessions.
+16. Security notices reach the person.
+
+The run found and fixed three real defects:
+
+- **Signed out right after turning on two-step verification.** After an action changes cookies, Next.js renders the page again in the same request with the new cookies() but the old raw Cookie header. requestHeaders() now rebuilds the header from cookies() (ADR-003 section 9).
+- **A replayed code left a dead session and was reported as a wrong code.** Better Auth issues a session and consumes the challenge before the one-time-code check runs. A replay now ends that session through Better Auth's sign-out and tells the person to start again. The database test asserts the session count, that the cookie is cleared, and that verification returns no session.
+- **Recovery codes couldn't be used without JavaScript.** The recovery-code choice was client state, so its hidden field always said "authenticator". The choice is now a URL parameter (/sign-in/verify?method=recovery), so the server renders the right form either way.
+
+Writing the user guide found two more, also fixed: the People page told an administrator "You can't change your own access here" when an invitation had simply been accepted meanwhile (now a separate "Nothing was changed…" message), and the invitation-acceptance abuse limit was defined but not applied (now applied to new-account acceptance, which hashes a password).
+
+### Security and supply-chain verification
+
+- npm audit --audit-level=moderate: 0 vulnerabilities. npm audit signatures: 401 packages with verified registry signatures, 118 with verified attestations.
+- Secret scan: 147 committable files checked against every local database password and the sign-in secret (compared in memory, never printed), plus patterns for authenticator links with secrets, token-bearing links, private keys and connection strings with passwords. No findings. .env.local, ../.local/mailbox and ../.local/postgres16/secrets.env are git-ignored.
+- Contrast, WCAG 2.2 AA (script over the theme tokens; all pairs pass). Light: ink on paper 15.07, muted text on surface 7.27, accent on surface 7.09, white on accent 7.09, error text on its background 8.86, notice 7.84, strong borders on surface 3.66 and on paper 3.35. Dark: ink on paper 15.43, muted 7.80, accent 8.27, strong borders 4.01 and 4.47. The LW-042 prototype's input borders were corrected from about 2.9:1 to the app's token.
+- Schema drift: `drizzle-kit generate` reports no changes. Migration 0004 is custom SQL that only replaces the notice trigger, and a diff against 0003 shows exactly the two intended changes.
+
+### Decisions made in this ticket
+
+Tradeoffs are in ADR-003. In brief: one global identity with application-owned memberships; no mounted auth handler; the idle limit kept in the database; one-time authenticator codes; notices through a transactional outbox; request headers rebuilt from cookies(); a Content-Security-Policy deferred to LW-021; system fonts until LW-042; and signing out clears the department preference. The **operator reset** was added because the access policy promises a documented procedure for a department's only Legal Administrator and for members of several departments, and without it those people had no recovery path. It runs as lw_migrator, which could already change these tables, and it adds an audited, notifying, identity-confirmed path instead of ad-hoc SQL. Migration 0004 fixed the notice trigger for events with no acting administrator: `<> NULL` had silently notified nobody, and the person would have been told once per department.
+
+**Product name.** At the user's request (December 12, 2026), the product is now called **Legal Workspaces** in everything a person reads: screens and page titles, email senders, subjects and bodies, the authenticator-app issuer and label, the user guide, the READMEs, the planning documents and the VS Code task labels. Internal identifiers were deliberately left alone (the legal-workspace/ folder, npm package, legal_workspace_dev/test databases, lw_* roles, `lw` cookie prefix and repository name), because renaming them would break existing local databases, sessions and links without any benefit to a user. original-repository/ is unchanged, as required. Authenticator entries created before the rename keep the old label in the person's app, and their codes keep working, because the label isn't part of the secret. The database test now checks both the label and the `issuer` parameter. After the rename, every check above was rerun and passed, and the running server shows the new name in page titles and email headers.
+
+### Limitations and follow-ups
+
+- Production sign-in cannot run until LW-023 provides a mail transport, a trusted proxy and secret storage. Operator tools are local-development only until then.
+- Notices are sent after requests. A scheduled sender comes with the first job runner; until then, unsent notices go with the next action that sends notices.
+- Setting up two-step verification needs JavaScript. Without it, the confirming code still turns it on but the recovery codes aren't shown, and the guide covers getting new ones.
+- No browser-rendered, keyboard-only or screen-reader test was run. The checks above are HTTP-level, and contrast was computed. LW-042's usability and accessibility test plan covers this, without any claim in the meantime.
+- The library documentation service (Context7) was unavailable, so Better Auth behaviour was verified from the installed package and by tests. Upgrades must rerun the sign-in tests and the end-to-end check.
+- Microsoft and Google sign-in and SAML/OIDC are not enabled (criterion 3 documents the plan only).
+
+### Workflow and environment records
+
+- GitHub Issues: after PR #25 merged, `npm run backlog:issues -- --apply` created #26–#67 (LW-001 is #26, LW-004 is #29, LW-005 is #30, LW-042 is #67) and closed those for LW-001 to LW-003. The check then reported that the issues match tickets.csv (42 tickets). Old issues #2–#18 were closed as not planned, and #1 (already closed) received a comment, each naming its replacement tickets; no open issue remains at or below #25. After this ticket merges, the sync closes #29 and marks #30 Ready.
+- Fictional development data created by the end-to-end runs (all @harborview.test, harborview-legal): Legal Administrator accounts or invitations for riley.chen, sam.patel, noor.haddad, quinn.baker, avery.stone, rowan.price, ellis.ward, morgan.reyes, taylor.brooks, jordan.mills, casey.ford, drew.lindgren and blair.sutton (the run after the product rename), and invitations for jamie.ortiz. Casey Ford's two-step verification was reset with the operator tool to verify it (11 Legal Administrator notices and one to Casey). `npm run db:reset -- --database=dev --yes` followed by migrate and seed removes it all. The dev database has migrations 0000–0004.
+- Development server: the user's `next dev` (PID 62734) listens on 127.0.0.1:3000. The earlier agent-started PID 91785 no longer exists. Nothing was stopped; only one `next dev` may run per project folder.
+- LW-042: the clickable prototype is a private artifact awaiting the user's review. It deliberately doesn't use the user's "The Crawl Space" design system, which resembles another brand.
+
 ## Backlog amendment: design foundation and GitHub Issues
 
 December 12, 2026, branch codex/lw-042-design-foundation-and-issues (from main at a01a14b). Planning and tooling only; no application code changed. The user asked whether UX/UI design tickets existed in GitHub Issues. None did: the only issues were #1–#18 from the original repository, which predate the replacement plan, and no LW ticket covered visual design, components or usability testing. The user chose both recommended options, recorded with tradeoffs in DEVELOPMENT_PLAN.md:

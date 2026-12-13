@@ -15,6 +15,27 @@
       "when": 1797096317925,
       "tag": "0001_tenant_context_and_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797102564228,
+      "tag": "0002_identity_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797102564802,
+      "tag": "0003_identity_sign_in_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797120386544,
+      "tag": "0004_operator_two_factor_reset",
+      "breakpoints": true
     }
   ]
 }

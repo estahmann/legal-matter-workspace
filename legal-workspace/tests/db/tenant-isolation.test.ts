@@ -209,8 +209,22 @@ describe("runtime role", () => {
     // Adding a SECURITY DEFINER function requires security review and an
     // explicit update to this allow-list.
     assert.deepEqual(
-      functions.rows.filter((fn) => fn.definer).map((fn) => fn.name),
-      ["app.current_tenant_id"],
+      functions.rows
+        .filter((fn) => fn.definer)
+        .map((fn) => fn.name)
+        .sort(),
+      [
+        "app.create_invitation",
+        "app.current_tenant_id",
+        "app.reset_two_factor",
+        "app.revoke_invitation",
+        "app.revoke_membership",
+        "identity.accept_invitation_existing_account",
+        "identity.accept_invitation_new_account",
+        "identity.active_tenants_for_user",
+        "identity.invitation_for_token",
+        "identity.record_security_event",
+      ],
     );
   });
 });
@@ -515,15 +529,28 @@ describe("pooled connection reuse", () => {
 });
 
 describe("identity bootstrap boundary", () => {
-  test("lw_identity can list a user's active memberships before tenant context", async () => {
+  test("lw_identity lists one user's active tenants only through the bootstrap function", async () => {
     const result = await identity.query<{ tenant_id: string }>(
-      `select tenant_id from app.tenant_memberships
-       where user_id = $1 and status = 'active' order by tenant_id`,
+      "select tenant_id from identity.active_tenants_for_user($1)",
       [casey.id],
     );
     assert.deepEqual(
-      result.rows.map((row) => row.tenant_id),
+      result.rows.map((row) => row.tenant_id).sort(),
       [harborview, alderbrook].sort(),
+    );
+    const revoked = await identity.query(
+      "select tenant_id from identity.active_tenants_for_user($1)",
+      [jordan.id],
+    );
+    assert.equal(revoked.rowCount, 0);
+    // LW-004 removed the table-wide bootstrap reads granted in LW-003.
+    await rejectsWithState(
+      identity.query("select * from app.tenant_memberships"),
+      "42501",
+    );
+    await rejectsWithState(
+      identity.query("select * from app.tenants"),
+      "42501",
     );
   });
 

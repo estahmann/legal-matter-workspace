@@ -1,5 +1,7 @@
+import type { LegalRole } from "./schema";
+
 /**
- * Fictional seed fixtures (LW-003). Names, organizations and addresses are
+ * Fictional seed fixtures (LW-003, roles LW-004). Names, organizations and addresses are
  * invented; emails use the reserved .test domain. Fixed UUIDs let tests and
  * local tooling refer to the same records. Never put real people here.
  */
@@ -53,6 +55,23 @@ export const fixtureMemberships = [
   tenant: keyof typeof fixtureTenants;
   user: keyof typeof fixtureUsers;
   status: "active" | "revoked";
+}[];
+
+/**
+ * Roles held by active fixture members (LW-004). Fixture people have no
+ * credentials and cannot sign in; local sign-in uses a bootstrap invitation
+ * (README "Local sign-in"). Casey is deliberately a member of both tenants.
+ * No fixture combines Legal Administrator with Attorney (access policy).
+ */
+export const fixtureMembershipRoles = [
+  { tenant: "harborview", user: "avery", role: "legal_administrator" },
+  { tenant: "harborview", user: "casey", role: "attorney" },
+  { tenant: "alderbrook", user: "morgan", role: "legal_administrator" },
+  { tenant: "alderbrook", user: "casey", role: "attorney" },
+] as const satisfies readonly {
+  tenant: keyof typeof fixtureTenants;
+  user: keyof typeof fixtureUsers;
+  role: LegalRole;
 }[];
 
 /** Fixed timestamp so seeded revocations are reproducible. */

@@ -1,10 +1,10 @@
-# Legal Workspace user guide
+# Legal Workspaces user guide
 
-This guide explains how to use Legal Workspace, one task at a time. Find your role below to see the tasks you can do.
+This guide explains how to use Legal Workspaces, one task at a time. Find your role below to see the tasks you can do.
 
 ## What you can do today
 
-Legal Workspace is still being built, and nobody can sign in yet. There are no tasks to describe, so no role has instructions yet.
+Legal Workspaces is still being built. Today, people in the legal team can join their department by invitation, sign in with two-step verification and look after their account. Legal Administrators can manage who has access. Matters, contracts and the home page aren't available yet. See [What's new](whats-new.md) for recent changes.
 
 Instructions are added to this guide when the screens they describe are released, never before. If a task isn't listed under your role, it isn't available to you.
 
@@ -18,33 +18,84 @@ Your organization decides which roles you have. You may have more than one; if y
 
 For in-house attorneys who are responsible for legal matters.
 
-There are no tasks for this role yet.
+Account tasks:
+
+- [Accept an invitation](account/accept-an-invitation.md)
+- [Set up two-step verification](account/set-up-two-step-verification.md)
+- [Sign in and sign out](account/sign-in-and-sign-out.md)
+- [Recover access](account/recover-access.md)
+- [Change your password](account/change-your-password.md)
+- [Get new recovery codes](account/get-new-recovery-codes.md)
+- [Switch to another department](account/switch-to-another-department.md)
 
 #### Paralegal
 
 For paralegals who work on matters with an attorney.
 
-There are no tasks for this role yet.
+Account tasks:
+
+- [Accept an invitation](account/accept-an-invitation.md)
+- [Set up two-step verification](account/set-up-two-step-verification.md)
+- [Sign in and sign out](account/sign-in-and-sign-out.md)
+- [Recover access](account/recover-access.md)
+- [Change your password](account/change-your-password.md)
+- [Get new recovery codes](account/get-new-recovery-codes.md)
+- [Switch to another department](account/switch-to-another-department.md)
 
 #### Legal administrative staff
 
 For staff who support the legal team with tasks delegated to them.
 
-There are no tasks for this role yet.
+Account tasks:
+
+- [Accept an invitation](account/accept-an-invitation.md)
+- [Set up two-step verification](account/set-up-two-step-verification.md)
+- [Sign in and sign out](account/sign-in-and-sign-out.md)
+- [Recover access](account/recover-access.md)
+- [Change your password](account/change-your-password.md)
+- [Get new recovery codes](account/get-new-recovery-codes.md)
+- [Switch to another department](account/switch-to-another-department.md)
 
 #### Legal Administrator
 
-For the person who runs the legal department's workspace, including its people, roles and settings.
+For the person who manages Legal Workspaces for the department, including its people, roles and settings. This is a role in the system, not a job title. If your department has no Legal Administrator, it chooses someone to manage the system. The Legal Administrator isn't one of the department's attorneys, unless the department is a single attorney.
 
-There are no tasks for this role yet.
+Account tasks:
+
+- [Accept an invitation](account/accept-an-invitation.md)
+- [Set up two-step verification](account/set-up-two-step-verification.md)
+- [Sign in and sign out](account/sign-in-and-sign-out.md)
+- [Recover access](account/recover-access.md)
+- [Change your password](account/change-your-password.md)
+- [Get new recovery codes](account/get-new-recovery-codes.md)
+- [Switch to another department](account/switch-to-another-department.md)
+
+Managing people:
+
+- [Invite people](administration/invite-people.md)
+- [See who has access](administration/see-who-has-access.md)
+- [Withdraw an invitation](administration/withdraw-an-invitation.md)
+- [Remove someone's access](administration/remove-someones-access.md)
+- [Reset someone's two-step verification](administration/reset-someones-two-step-verification.md)
+- [Hand over the Legal Administrator role](administration/hand-over-the-legal-administrator-role.md), if you're an attorney who also manages Legal Workspaces for your department
 
 #### Leadership
 
 For leaders who review the legal department's reporting.
 
-There are no tasks for this role yet.
+Account tasks:
+
+- [Accept an invitation](account/accept-an-invitation.md)
+- [Set up two-step verification](account/set-up-two-step-verification.md)
+- [Sign in and sign out](account/sign-in-and-sign-out.md)
+- [Recover access](account/recover-access.md)
+- [Change your password](account/change-your-password.md)
+- [Get new recovery codes](account/get-new-recovery-codes.md)
+- [Switch to another department](account/switch-to-another-department.md)
 
 ### Business and external roles
+
+These roles can't be invited yet.
 
 #### Customer contract viewer
 
@@ -66,7 +117,7 @@ There are no tasks for this role yet.
 
 #### External signer
 
-For people outside your organization who are asked to sign an agreement. External signers don't have a Legal Workspace account.
+For people outside your organization who are asked to sign an agreement. External signers don't have a Legal Workspaces account.
 
 There are no tasks for this role yet.
 

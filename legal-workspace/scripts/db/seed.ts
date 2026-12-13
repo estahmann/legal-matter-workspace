@@ -9,12 +9,14 @@ import pg from "pg";
 import {
   FIXTURE_REVOKED_AT,
   fixtureBusinessUnits,
+  fixtureMembershipRoles,
   fixtureMemberships,
   fixtureTenants,
   fixtureUsers,
 } from "../../lib/db/fixtures";
 import {
   businessUnits,
+  membershipRoles,
   tenantMemberships,
   tenants,
   users,
@@ -64,6 +66,16 @@ runCli("seed", async () => {
             code: unit.code,
             name: unit.name,
             leadUserId: unit.lead === null ? null : fixtureUsers[unit.lead].id,
+          })),
+        )
+        .onConflictDoNothing();
+      await tx
+        .insert(membershipRoles)
+        .values(
+          fixtureMembershipRoles.map((grant) => ({
+            tenantId: fixtureTenants[grant.tenant].id,
+            userId: fixtureUsers[grant.user].id,
+            role: grant.role,
           })),
         )
         .onConflictDoNothing();
