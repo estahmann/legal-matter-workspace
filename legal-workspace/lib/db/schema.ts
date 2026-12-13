@@ -65,7 +65,10 @@ export const users = identitySchema.table(
     check("users_image_unused_check", sql`${table.image} is null`),
     // LW-004: Better Auth lowercases an email before an exact-match lookup,
     // so stored addresses must already be lowercase to be found at sign-in.
-    check("users_email_lowercase_check", sql`${table.email} = lower(${table.email})`),
+    check(
+      "users_email_lowercase_check",
+      sql`${table.email} = lower(${table.email})`,
+    ),
     // Names appear in plain-text emails; a line break could forge lines.
     check(
       "users_display_name_printable_check",
@@ -222,7 +225,10 @@ export const rateLimits = identitySchema.table(
     }).notNull(),
   },
   (table) => [
-    check("rate_limits_key_format_check", sql`${table.key} ~ '^[a-z0-9:-]{1,64}:[0-9a-f]{64}$'`),
+    check(
+      "rate_limits_key_format_check",
+      sql`${table.key} ~ '^[a-z0-9:-]{1,64}:[0-9a-f]{64}$'`,
+    ),
     check("rate_limits_count_check", sql`${table.count} >= 1`),
   ],
 );
@@ -420,7 +426,10 @@ export const invitations = appSchema.table(
     revokedBy: uuid("revoked_by"),
   },
   (table) => [
-    primaryKey({ name: "invitations_pkey", columns: [table.tenantId, table.id] }),
+    primaryKey({
+      name: "invitations_pkey",
+      columns: [table.tenantId, table.id],
+    }),
     unique("invitations_token_hash_key").on(table.tokenHash),
     uniqueIndex("invitations_pending_email_key")
       .on(table.tenantId, sql`lower(${table.email})`)

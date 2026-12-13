@@ -548,7 +548,10 @@ describe("identity bootstrap boundary", () => {
       identity.query("select * from app.tenant_memberships"),
       "42501",
     );
-    await rejectsWithState(identity.query("select * from app.tenants"), "42501");
+    await rejectsWithState(
+      identity.query("select * from app.tenants"),
+      "42501",
+    );
   });
 
   test("lw_identity cannot read tenant-domain data or change memberships", async () => {

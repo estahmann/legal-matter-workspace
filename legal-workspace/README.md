@@ -1,10 +1,10 @@
-# Legal Workspace — local foundation
+# Legal Workspaces — local foundation
 
 Application root: /Users/elisabethstahmann/Development/legal-matter-workspace/legal-workspace
 
 Canonical Git root: its parent, /Users/elisabethstahmann/Development/legal-matter-workspace. Git history and origin are preserved there. ../original-repository/README.md preserves the original source README unchanged and is no longer a separate checkout.
 
-This is a fresh local foundation. The original starter was unavailable, and the user authorized replacement plan R1 on December 12, 2026. See DEVELOPMENT_PLAN.md and docs/blueprint.md; docs/tickets.csv contains the replacement tickets (41 after the December 12, 2026 contracts amendment). Recovery of the old ZIP is no longer required. See DEVELOPMENT_STATUS.md for implementation evidence and limitations.
+This is a fresh local foundation. The original starter was unavailable, and the user authorized replacement plan R1 on December 12, 2026. See DEVELOPMENT_PLAN.md and docs/blueprint.md; docs/tickets.csv contains the replacement tickets (42 after the December 12, 2026 contracts and design amendments). Recovery of the old ZIP is no longer required. See DEVELOPMENT_STATUS.md for implementation evidence and limitations.
 
 ## Start
 
@@ -19,7 +19,7 @@ npm run dev
 
 Open http://127.0.0.1:3000 (http://localhost:3000 also expected). Keep that terminal running; stop with Control+C. Restart by running npm run dev again. The server does not automatically start after a reboot.
 
-In VS Code, choose Terminal → Run Task → Legal Workspace: Start development server. Use Terminal → Terminate Task to stop that task, then run it again to restart. Tasks are supplied in both the parent workspace and project folder. They use the local Node 24 runtime when available and otherwise your PATH. If the server is already running, stop the existing instance first; never terminate an unknown port owner.
+In VS Code, choose Terminal → Run Task → Legal Workspaces: Start development server. Use Terminal → Terminate Task to stop that task, then run it again to restart. Tasks are supplied in both the parent workspace and project folder. They use the local Node 24 runtime when available and otherwise your PATH. If the server is already running, stop the existing instance first; never terminate an unknown port owner.
 
 Use lsof -nP -iTCP:3000 -sTCP:LISTEN to identify the listener. For the initial agent-started server, see the PID recorded in DEVELOPMENT_STATUS.md; send kill -TERM to that PID only after confirming it is this project's next-server process.
 
@@ -45,6 +45,28 @@ Safeguards: every mutating script refuses non-loopback hosts and any database ot
 Roles: lw_admin is the cluster bootstrap superuser used only by provision/reset. lw_migrator owns the schema and runs migrations/seed. lw_app is the runtime role: not superuser, not owner and NOBYPASSRLS. lw_identity is reserved for sign-in/membership bootstrap and cannot read tenant-domain tables. The application must use lw_app only; copy its password into .env.local as described in .env.example.
 
 Tenant context: server code runs tenant-domain queries inside `withTenantContext` (lib/db/tenant-context.ts). It sets the user and tenant transaction-locally and PostgreSQL row-level security admits rows only when that user has an active membership in that tenant; anything else returns no rows and rejects writes. See DEVELOPMENT_STATUS.md for the tested guarantees and limitations.
+
+## Local sign-in (LW-004)
+
+Sign-in uses self-hosted Better Auth with invitations, passwords and authenticator-app two-step verification; see [ADR-003](docs/decisions/003-identity-mapping-and-sign-in.md). Everything below is local development with fictional people on the reserved .test domain. End-user instructions are in the [user guide](docs/user-guide/README.md).
+
+First-time setup, with the local cluster running (see "Local database"):
+
+1. Copy the "Sign-in (LW-004)" block from .env.example into .env.local (git-ignored; keep it mode 600). Copy LW_DB_IDENTITY_PASSWORD from ../.local/postgres16/secrets.env. Generate BETTER_AUTH_SECRET with the command shown in .env.example; never reuse a value from anywhere else. Keep `LW_AUTH_BASE_URL=http://127.0.0.1:3000`.
+2. `npm run db:migrate` applies the sign-in migrations (0002–0004).
+3. Start the server with `npm run dev`. Only one `next dev` may run per project folder; if one is already running, use it rather than starting another, and never stop a server you didn't start.
+
+| Task                                      | Command                                                                                                          | Notes                                                                                                                                                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Invite a department's Legal Administrator | `npm run auth:bootstrap -- --tenant=harborview-legal --email=quinn.harper@harborview.test --name="Quinn Harper"` | Operator tool, runs as lw_migrator. Departments: harborview-legal, alderbrook-legal. `--attorney` also grants Attorney, only for a department with no members. Add `--database=test` for the test database. |
+| Read emails the workspace sends           | Open the newest .eml file in ../.local/mailbox                                                                   | Development mailbox (LW_MAILBOX_DIR overrides it). Files are readable only by you and contain one-time links: never copy them into tickets, chat or documentation.                                          |
+| Accept the invitation and sign in         | Open the invitation link from the .eml file                                                                      | You choose a password, then set up two-step verification with any authenticator app. Setting it up needs JavaScript in the browser.                                                                         |
+| Reset two-step verification as operator   | `npm run auth:reset-two-step -- --email=quinn.harper@harborview.test --identity-confirmed`                       | Only for a person no Legal Administrator may reset: a department's only Legal Administrator, or a member of several departments. Confirm who is asking first. Notices go to the mailbox.                    |
+| Remove all local sign-in data             | `npm run db:reset -- --database=dev --yes`, then `npm run db:migrate && npm run db:seed`                         | Destroys every dev account, session, invitation and notice along with the rest of the dev data.                                                                                                             |
+
+Production refuses to start sign-in until it is configured safely: an https LW_AUTH_BASE_URL, LW_TRUSTED_CLIENT_IP_HEADER naming the header the proxy sets, and a real mail transport. No mail transport exists yet (LW-023), so production sign-in cannot run; `next start` answers 500 with a generic page and logs AuthConfigError. Better Auth telemetry must stay off.
+
+Sessions last at most 8 hours and end after 30 minutes without activity. Abuse limits, the one-time use of authenticator codes and every other control are described in ADR-003 and tested by `npm run test:db`.
 
 ## Dependencies and checks
 

@@ -31,7 +31,9 @@ export async function dispatchNotifications(
   mailer: Mailer,
   now: Date = new Date(),
 ): Promise<DispatchResult> {
-  const retryBefore = new Date(now.getTime() - NOTIFICATION_RETRY_SECONDS * 1000);
+  const retryBefore = new Date(
+    now.getTime() - NOTIFICATION_RETRY_SECONDS * 1000,
+  );
   const claimable = identityDb
     .select({ id: notifications.id })
     .from(notifications)
@@ -69,7 +71,11 @@ export async function dispatchNotifications(
   if (claimed.length === 0) return { sent: 0, failed: 0 };
 
   const recipients = await identityDb
-    .select({ id: users.id, email: users.email, displayName: users.displayName })
+    .select({
+      id: users.id,
+      email: users.email,
+      displayName: users.displayName,
+    })
     .from(users)
     .where(
       inArray(
@@ -77,7 +83,9 @@ export async function dispatchNotifications(
         claimed.map((notice) => notice.recipientUserId),
       ),
     );
-  const recipientById = new Map(recipients.map((person) => [person.id, person]));
+  const recipientById = new Map(
+    recipients.map((person) => [person.id, person]),
+  );
 
   let sent = 0;
   let failed = 0;

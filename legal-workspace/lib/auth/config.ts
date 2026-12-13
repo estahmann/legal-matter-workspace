@@ -118,7 +118,9 @@ function parseBaseUrl(
     url.password === "";
   const allowedProtocol =
     url.protocol === "https:" ||
-    (url.protocol === "http:" && !production && LOOPBACK_HOSTS.has(url.hostname));
+    (url.protocol === "http:" &&
+      !production &&
+      LOOPBACK_HOSTS.has(url.hostname));
   if (!bareOrigin || !allowedProtocol) {
     problems.push(
       `${message} Plain http is accepted only for a loopback address outside production.`,

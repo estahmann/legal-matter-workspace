@@ -10,12 +10,18 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const appDirectory = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 const testDirectory = path.join(appDirectory, "tests", "db");
 const tsx = path.join(appDirectory, "node_modules", ".bin", "tsx");
 
 function run(command: string, args: readonly string[]): boolean {
-  const result = spawnSync(command, args, { cwd: appDirectory, stdio: "inherit" });
+  const result = spawnSync(command, args, {
+    cwd: appDirectory,
+    stdio: "inherit",
+  });
   return result.status === 0;
 }
 
@@ -38,9 +44,18 @@ for (const file of files) {
     console.error(`Could not prepare the test database for ${file}.`);
     process.exit(1);
   }
-  if (!run(process.execPath, ["--import", "tsx", "--test", path.join("tests", "db", file)])) {
+  if (
+    !run(process.execPath, [
+      "--import",
+      "tsx",
+      "--test",
+      path.join("tests", "db", file),
+    ])
+  ) {
     failed += 1;
   }
 }
-console.log(`\n${files.length - failed} of ${files.length} database test files passed.`);
+console.log(
+  `\n${files.length - failed} of ${files.length} database test files passed.`,
+);
 process.exit(failed === 0 ? 0 : 1);

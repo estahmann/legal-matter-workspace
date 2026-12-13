@@ -1,6 +1,6 @@
 # Threat model — initial design
 
-LW-002 criterion 3. Reviewed as a design artifact December 12, 2026, and amended the same day for LW-036–041 (T17–T21) and the user's two-step verification reset decision (T05; conditions in the access policy); controls below are requirements, not deployed assurances. Decisions: [data](../decisions/001-postgresql-orm.md), [identity](../decisions/002-identity.md), [access policy](access-policy.md).
+LW-002 criterion 3. Reviewed as a design artifact December 12, 2026, and amended the same day for LW-036–041 (T17–T21), the user's two-step verification reset decision (T05; conditions in the access policy) and LW-004's implemented sign-in controls (listed below). Controls in the table are requirements, not deployed assurances; nothing here is deployed. Decisions: [data](../decisions/001-postgresql-orm.md), [identity](../decisions/002-identity.md), [access policy](access-policy.md).
 
 ## Assets and boundaries
 
@@ -35,6 +35,18 @@ Department roles do not grant infrastructure/database-superuser access. A Legal 
 | T19 | Business viewer or requester sees matters, drafts, retainers or the other contract area     | Area-scoped read-only grants issued by the Legal Administrator, minimal projections and attorney-restriction precedence                     | LW-036/037/038: wrong-area, restricted, revoked and report/export tests                                                           |
 | T20 | Malicious import file or exposed connector/provider credentials corrupt data or leak access | Size/type limits, validation and dry run, tenant-bound batches with undo, formula-safe exports and server-side encrypted tenant credentials | LW-041/039/038: malformed file, cross-tenant reference, undo, export-injection and credential-redaction tests                     |
 | T21 | Spoofed or hostile email is filed to a record, or a templated email is mis-sent             | Explicit filing, sender and route validation, content sanitization, preview and confirmation before sending, content excluded from logs     | LW-040/021: spoofed sender, unsafe content, wrong-record routing and send-confirmation tests                                      |
+
+## LW-004 implemented controls (December 12, 2026)
+
+LW-004 implemented and tested the sign-in controls below; evidence is in DEVELOPMENT_STATUS.md and the design in [ADR-003](../decisions/003-identity-mapping-and-sign-in.md). Every other control in the table remains a requirement.
+
+- **T05.** Invitations are single-use, email-bound, 7-day, digest-only tokens. Signup is disabled and accounts are never linked by email. Wrong passwords and unknown addresses get the same answer, and password resets answer the same way, at the same speed, whether or not the address exists. Reset links are single-use, last one hour and end every session. Two-step verification is required before any department opens: TOTP codes work once, 10 wrong codes lock it for 15 minutes, and recovery codes are encrypted and single-use. Password-only sessions end when it is turned on. Recovery-code renewal and password changes need the current password. Legal Administrator resets follow the access policy's conditions. The operator reset for everyone else is a documented, audited and notified tool, not an undocumented support path. Per-account and per-client abuse limits apply before any secret is checked.
+- **T06.** Social and enterprise sign-in are not enabled; ADR-003 section 11 lists the gates and tests required first.
+- **T07.** Sessions are server-verified on every request, end after 8 hours or 30 minutes idle, and are revoked by password, two-step and membership changes. There is no mounted auth HTTP handler; server actions are Origin-checked; cookies are httpOnly, SameSite=Lax and Secure in production. Frame, content-type and referrer headers are set, with no-referrer on token pages. A Content-Security-Policy remains for LW-021.
+- **T08.** Identity tables have forced RLS and least-privilege grants; lw_identity cannot read tenant-domain data or write events and notices directly, and lw_app cannot read sign-in secrets or the notice queue.
+- **T11 (sign-in part).** Library logs are redacted, telemetry is refused, and emails and errors never contain passwords, codes, secrets or session values.
+
+Residual risks: production needs a real mail transport, a trusted proxy for client addresses and a secret store (LW-023); the notice sender runs after requests until a job runner exists; and Better Auth upgrades must rerun the sign-in tests, because the one-time-code guard depends on its internal ordering.
 
 ## Initial role and grant rules
 

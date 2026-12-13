@@ -11,7 +11,7 @@ import { describeRoles } from "../identity/roles";
 import type { OutgoingEmail } from "./mailer";
 
 const NEVER_ASKS =
-  "Legal Workspace never asks for your password, authenticator codes or recovery codes by email or phone.";
+  "Legal Workspaces never asks for your password, authenticator codes or recovery codes by email or phone.";
 
 const utcFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
@@ -51,10 +51,10 @@ export function invitationEmail(input: InvitationEmailInput): OutgoingEmail {
       : `${clean(input.inviterName)} invited you`;
   return {
     to: input.to,
-    subject: "You're invited to Legal Workspace",
+    subject: "You're invited to Legal Workspaces",
     text: body(
       `Hello ${clean(input.inviteeName)},`,
-      `${from} to join ${clean(input.tenantName)} in Legal Workspace as ${describeRoles(input.roles)}.`,
+      `${from} to join ${clean(input.tenantName)} in Legal Workspaces as ${describeRoles(input.roles)}.`,
       `To accept, open this link and follow the steps:\n${input.acceptUrl}`,
       `The link works once and expires on ${formatUtc(input.expiresAt)}. You will choose a password and set up two-step verification with an authenticator app.`,
       `If you did not expect this invitation, you can ignore this email. ${NEVER_ASKS}`,
@@ -74,10 +74,10 @@ export function passwordResetEmail(
 ): OutgoingEmail {
   return {
     to: input.to,
-    subject: "Reset your Legal Workspace password",
+    subject: "Reset your Legal Workspaces password",
     text: body(
       `Hello ${clean(input.name)},`,
-      `Someone asked to reset the password for your Legal Workspace account. To choose a new password, open this link:\n${input.resetUrl}`,
+      `Someone asked to reset the password for your Legal Workspaces account. To choose a new password, open this link:\n${input.resetUrl}`,
       `The link works once and expires on ${formatUtc(input.expiresAt)}. Resetting your password signs you out everywhere; you will still need your authenticator app or a recovery code to sign in.`,
       `If you did not ask for this, you can ignore this email and your password will not change. ${NEVER_ASKS}`,
     ),
@@ -96,19 +96,20 @@ export interface NoticeInput {
 }
 
 const NOTICE_SUBJECTS: Readonly<Record<NotificationKind, string>> = {
-  member_joined: "A new member joined Legal Workspace",
-  member_access_revoked: "Access was removed in Legal Workspace",
+  member_joined: "A new member joined Legal Workspaces",
+  member_access_revoked: "Access was removed in Legal Workspaces",
   member_two_factor_reset: "Two-step verification was reset for a member",
-  administrator_handover: "Legal Workspace has a new Legal Administrator",
+  administrator_handover: "Legal Workspaces has a new Legal Administrator",
   your_two_factor_reset: "Your two-step verification was reset",
-  your_password_changed: "Your Legal Workspace password was changed",
+  your_password_changed: "Your Legal Workspaces password was changed",
   your_two_factor_enabled: "Two-step verification is on for your account",
   your_recovery_codes_regenerated: "You have new recovery codes",
 };
 
 export function noticeEmail(input: NoticeInput): OutgoingEmail {
   const department = clean(input.tenantName ?? "your department");
-  const actor = clean(input.actorName ?? "A Legal Administrator");
+  // Every in-app change has a named actor; only operator tooling has none.
+  const actor = clean(input.actorName ?? "A Legal Workspaces operator");
   const subject = clean(input.subjectName ?? "A member");
   const when = formatUtc(input.occurredAt);
   const roles =
@@ -120,7 +121,7 @@ export function noticeEmail(input: NoticeInput): OutgoingEmail {
   const message: Readonly<Record<NotificationKind, readonly string[]>> = {
     member_joined: [
       `${subject} accepted their invitation and joined ${department} as ${roles} on ${when}.`,
-      "You can review members and pending invitations on the People page in Legal Workspace.",
+      "You can review members and pending invitations on the People page in Legal Workspaces.",
     ],
     member_access_revoked: [
       `${actor} removed ${subject}'s access to ${department} on ${when}.`,
@@ -131,23 +132,23 @@ export function noticeEmail(input: NoticeInput): OutgoingEmail {
       `${subject} must sign in with their password and set up a new authenticator app.`,
     ],
     administrator_handover: [
-      `${actor} joined ${department} as its Legal Administrator on ${when}, so you no longer manage Legal Workspace for the department.`,
+      `${actor} joined ${department} as its Legal Administrator on ${when}, so you no longer manage Legal Workspaces for the department.`,
       "You keep your Attorney role and your access to your matters. Administrative tasks such as inviting people now go to the Legal Administrator.",
     ],
     your_two_factor_reset: [
-      `${actor} reset two-step verification on your Legal Workspace account on ${when}, and you were signed out everywhere.`,
+      `${actor} reset two-step verification on your Legal Workspaces account on ${when}, and you were signed out everywhere.`,
       `Next time you sign in with your password, you will set up a new authenticator app and get new recovery codes. ${notYou}`,
     ],
     your_password_changed: [
-      `The password for your Legal Workspace account was changed on ${when}, and your other sessions were signed out.`,
+      `The password for your Legal Workspaces account was changed on ${when}, and your other sessions were signed out.`,
       notYou,
     ],
     your_two_factor_enabled: [
-      `Two-step verification was turned on for your Legal Workspace account on ${when}.`,
+      `Two-step verification was turned on for your Legal Workspaces account on ${when}.`,
       `Keep your recovery codes somewhere safe; each code works once. ${notYou}`,
     ],
     your_recovery_codes_regenerated: [
-      `New recovery codes were created for your Legal Workspace account on ${when}. Your earlier recovery codes no longer work.`,
+      `New recovery codes were created for your Legal Workspaces account on ${when}. Your earlier recovery codes no longer work.`,
       notYou,
     ],
   };
@@ -155,9 +156,6 @@ export function noticeEmail(input: NoticeInput): OutgoingEmail {
   return {
     to: input.to,
     subject: NOTICE_SUBJECTS[input.kind],
-    text: body(
-      `Hello ${clean(input.recipientName)},`,
-      ...message[input.kind],
-    ),
+    text: body(`Hello ${clean(input.recipientName)},`, ...message[input.kind]),
   };
 }

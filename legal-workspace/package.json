@@ -22,6 +22,7 @@
     "db:setup": "tsx scripts/db/provision.ts && tsx scripts/db/migrate.ts && tsx scripts/db/seed.ts",
     "db:reset": "tsx scripts/db/reset.ts",
     "auth:bootstrap": "tsx scripts/auth/bootstrap-invitation.ts",
+    "auth:reset-two-step": "tsx scripts/auth/reset-two-step.ts",
     "check": "npm run format:check && npm run docs:check && npm run lint && npm run typecheck && npm run build && npm test"
   },
   "dependencies": {

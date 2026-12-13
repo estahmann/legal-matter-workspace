@@ -63,7 +63,9 @@ export async function createBootstrapInvitation(
       .where(eq(tenants.slug, request.tenantSlug))
       .for("update");
     if (tenant === undefined) {
-      throw new BootstrapError(`No department has the slug "${request.tenantSlug}".`);
+      throw new BootstrapError(
+        `No department has the slug "${request.tenantSlug}".`,
+      );
     }
     if (request.alsoAttorney) {
       const [member] = await tx
@@ -111,7 +113,8 @@ export async function createBootstrapInvitation(
         expiresAt,
       })
       .returning({ id: invitations.id });
-    if (invitation === undefined) throw new BootstrapError("The invitation was not created.");
+    if (invitation === undefined)
+      throw new BootstrapError("The invitation was not created.");
     await tx
       .insert(securityEvents)
       .values({ eventType: "invitation_created", tenantId: tenant.id });

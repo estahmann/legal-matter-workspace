@@ -30,15 +30,25 @@ import {
 } from "../../lib/auth/flows";
 import { MemoryMailer } from "../../lib/auth/mailer";
 import { fixtureTenants, fixtureUsers } from "../../lib/db/fixtures";
-import { createIdentityDatabase, createRuntimeDatabase } from "../../lib/db/pool";
+import {
+  createIdentityDatabase,
+  createRuntimeDatabase,
+} from "../../lib/db/pool";
 import * as schema from "../../lib/db/schema";
-import { legalRoles, notificationKinds, securityEventTypes } from "../../lib/db/schema";
+import {
+  legalRoles,
+  notificationKinds,
+  securityEventTypes,
+} from "../../lib/db/schema";
 import {
   loadPeopleOverview,
   resetTwoFactor,
   revokeMembership,
 } from "../../lib/identity/admin";
-import { BootstrapError, createBootstrapInvitation } from "../../lib/identity/bootstrap";
+import {
+  BootstrapError,
+  createBootstrapInvitation,
+} from "../../lib/identity/bootstrap";
 import { toIdentityError } from "../../lib/identity/errors";
 import {
   acceptInvitationWithNewAccount,
@@ -46,6 +56,10 @@ import {
   describeInvitation,
 } from "../../lib/identity/invitations";
 import { dispatchNotifications } from "../../lib/identity/notifications";
+import {
+  OperatorResetError,
+  operatorResetTwoFactor,
+} from "../../lib/identity/operator-reset";
 import { hashToken } from "../../lib/identity/tokens";
 import { DATABASE_NAMES, connectionConfig } from "../../scripts/db/config";
 
@@ -59,11 +73,20 @@ const identity = createIdentityDatabase({
   ...connectionConfig("identity", database),
   max: 2,
 });
-const app = createRuntimeDatabase({ ...connectionConfig("app", database), max: 2 });
-const migrator = new pg.Pool({ ...connectionConfig("migrator", database), max: 1 });
+const app = createRuntimeDatabase({
+  ...connectionConfig("app", database),
+  max: 2,
+});
+const migrator = new pg.Pool({
+  ...connectionConfig("migrator", database),
+  max: 1,
+});
 const migratorDb = drizzle(migrator, { schema });
 const appRole = new pg.Pool({ ...connectionConfig("app", database), max: 1 });
-const identityRole = new pg.Pool({ ...connectionConfig("identity", database), max: 1 });
+const identityRole = new pg.Pool({
+  ...connectionConfig("identity", database),
+  max: 1,
+});
 
 const config: AuthConfig = {
   secret: randomBytes(32).toString("base64url"),
@@ -103,7 +126,9 @@ function totp(uri: string, at: number = Date.now()): string {
 
 /** A six-digit code that is wrong for the previous, current and next step. */
 function wrongCode(uri: string): string {
-  const valid = new Set([-30_000, 0, 30_000].map((shift) => totp(uri, Date.now() + shift)));
+  const valid = new Set(
+    [-30_000, 0, 30_000].map((shift) => totp(uri, Date.now() + shift)),
+  );
   for (let candidate = 0; ; candidate += 1) {
     const code = candidate.toString().padStart(6, "0");
     if (!valid.has(code)) return code;
@@ -134,7 +159,9 @@ class Browser {
 
   headers(): Headers {
     const headers = new Headers({ origin: baseUrl });
-    const cookie = [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; ");
+    const cookie = [...this.cookies]
+      .map(([name, value]) => `${name}=${value}`)
+      .join("; ");
     if (cookie !== "") headers.set("cookie", cookie);
     return headers;
   }
@@ -157,7 +184,10 @@ function lastEmailTo(address: string) {
 }
 
 /** PostgreSQL SQLSTATE from a pg error. */
-async function rejectsWithState(operation: Promise<unknown>, state: string): Promise<void> {
+async function rejectsWithState(
+  operation: Promise<unknown>,
+  state: string,
+): Promise<void> {
   await assert.rejects(operation, (error: unknown) => {
     assert.ok(error instanceof Error && "code" in error, "a database error");
     assert.equal(error.code, state);
@@ -185,7 +215,10 @@ interface Member {
 }
 
 /** Invites, accepts and completes two-step setup for a new Harborview member. */
-async function enrolMember(email: string, displayName: string): Promise<Member> {
+async function enrolMember(
+  email: string,
+  displayName: string,
+): Promise<Member> {
   await createInvitation(
     app.db,
     averyAtHarborview,
@@ -199,10 +232,17 @@ async function enrolMember(email: string, displayName: string): Promise<Member> 
     password,
   });
   const browser = new Browser();
-  const signIn = await signInWithPassword(deps, { email, password, headers: browser.headers() });
+  const signIn = await signInWithPassword(deps, {
+    email,
+    password,
+    headers: browser.headers(),
+  });
   assert.equal(signIn.outcome.kind, "setup_required");
   browser.apply(signIn.headers);
-  const started = await beginTwoFactorSetup(deps, { password, headers: browser.headers() });
+  const started = await beginTwoFactorSetup(deps, {
+    password,
+    headers: browser.headers(),
+  });
   assert.equal(started.outcome.kind, "started");
   if (started.outcome.kind !== "started") throw new Error("unreachable");
   browser.apply(started.headers);
@@ -231,7 +271,11 @@ async function forgetUsedCodes(userId: string): Promise<void> {
 }
 
 /** Password step, then one code; returns the outcome and the browser. */
-async function signInWithCode(member: Member, code: string, userPassword = password) {
+async function signInWithCode(
+  member: Member,
+  code: string,
+  userPassword = password,
+) {
   const browser = new Browser();
   const first = await signInWithPassword(deps, {
     email: member.email,
@@ -250,7 +294,10 @@ async function signInWithCode(member: Member, code: string, userPassword = passw
 }
 
 /** Password then a fresh authenticator code; returns the signed-in browser. */
-async function signInFully(member: Member, userPassword = password): Promise<Browser> {
+async function signInFully(
+  member: Member,
+  userPassword = password,
+): Promise<Browser> {
   await forgetUsedCodes(member.userId);
   const { outcome, browser } = await signInWithCode(
     member,
@@ -302,20 +349,26 @@ describe("invitations", () => {
     const created = await createInvitation(
       app.db,
       { userId: avery.id, tenantId: harborview },
-      { email, displayName: "Riley Okafor", roles: ["paralegal", "leadership"] },
+      {
+        email,
+        displayName: "Riley Okafor",
+        roles: ["paralegal", "leadership"],
+      },
       { mailer, baseUrl },
     );
     assert.equal(created.emailSent, true);
     const message = lastEmailTo(email);
-    assert.equal(message.subject, "You're invited to Legal Workspace");
+    assert.equal(message.subject, "You're invited to Legal Workspaces");
     assert.match(message.text, /as Paralegal and Leadership/);
     assert.match(message.text, /expires on .+ UTC/);
     const token = linkToken(message.text, "/invitation");
 
-    const stored = await migrator.query<{ token_hash: string; roles: string[] }>(
-      "select token_hash, roles from app.invitations where id = $1",
-      [created.invitationId],
-    );
+    const stored = await migrator.query<{
+      token_hash: string;
+      roles: string[];
+    }>("select token_hash, roles from app.invitations where id = $1", [
+      created.invitationId,
+    ]);
     assert.equal(stored.rows[0]?.token_hash, hashToken(token));
     assert.notEqual(stored.rows[0]?.token_hash, token);
     assert.deepEqual(stored.rows[0]?.roles, ["leadership", "paralegal"]);
@@ -373,15 +426,79 @@ describe("invitations", () => {
       }),
       "invalid_invitation",
     );
-    assert.equal((await describeInvitation(identity.db, token)).status, "accepted");
+    assert.equal(
+      (await describeInvitation(identity.db, token)).status,
+      "accepted",
+    );
 
     const result = await dispatchNotifications(identity.db, mailer);
     assert.ok(result.sent >= 1);
     const notice = lastEmailTo(avery.email);
-    assert.equal(notice.subject, "A new member joined Legal Workspace");
+    assert.equal(notice.subject, "A new member joined Legal Workspaces");
     assert.match(notice.text, /Riley Okafor accepted their invitation/);
     assert.match(notice.text, /as Paralegal and Leadership/);
     assert.doesNotMatch(notice.text, /https?:\/\//);
+  });
+
+  test("an expired or withdrawn invitation cannot be accepted", async () => {
+    const invite = async (email: string, displayName: string) => {
+      await createInvitation(
+        app.db,
+        averyAtHarborview,
+        { email, displayName, roles: ["paralegal"] },
+        { mailer, baseUrl },
+      );
+      return linkToken(lastEmailTo(email).text, "/invitation");
+    };
+    const accept = (token: string, displayName: string) =>
+      acceptInvitationWithNewAccount(identity.db, {
+        token,
+        displayName,
+        password,
+      });
+
+    const lateToken = await invite(
+      "noor.haddad@harborview.example.test",
+      "Noor Haddad",
+    );
+    await migrator.query(
+      // As if sent 8 days ago: invitations last 7 days.
+      "update app.invitations set created_at = now() - interval '8 days', expires_at = now() - interval '1 day' where token_hash = $1",
+      [hashToken(lateToken)],
+    );
+    assert.equal(
+      (await describeInvitation(identity.db, lateToken)).status,
+      "expired",
+    );
+    await rejectsWithIdentityCode(
+      accept(lateToken, "Noor Haddad"),
+      "invalid_invitation",
+    );
+
+    // A second invitation to the same person replaces the first one.
+    const firstToken = await invite(
+      "quinn.baker@harborview.example.test",
+      "Quinn Baker",
+    );
+    const secondToken = await invite(
+      "quinn.baker@harborview.example.test",
+      "Quinn Baker",
+    );
+    assert.equal(
+      (await describeInvitation(identity.db, firstToken)).status,
+      "revoked",
+    );
+    await rejectsWithIdentityCode(
+      accept(firstToken, "Quinn Baker"),
+      "invalid_invitation",
+    );
+    await accept(secondToken, "Quinn Baker");
+
+    const accounts = await migrator.query(
+      "select 1 from identity.users where lower(email) = $1",
+      ["noor.haddad@harborview.example.test"],
+    );
+    assert.equal(accounts.rowCount, 0, "no account was created");
   });
 });
 
@@ -408,7 +525,11 @@ describe("sign-in and two-step verification", () => {
     });
     assert.equal(unknown.outcome.kind, "invalid_credentials");
 
-    const signedIn = await signInWithPassword(deps, { email, password, headers: browser.headers() });
+    const signedIn = await signInWithPassword(deps, {
+      email,
+      password,
+      headers: browser.headers(),
+    });
     assert.equal(signedIn.outcome.kind, "setup_required");
     browser.apply(signedIn.headers);
     const session = await verifySession(deps, browser.headers());
@@ -419,11 +540,21 @@ describe("sign-in and two-step verification", () => {
       headers: browser.headers(),
     });
     assert.equal(refused.outcome.kind, "wrong_password");
-    const started = await beginTwoFactorSetup(deps, { password, headers: browser.headers() });
+    const started = await beginTwoFactorSetup(deps, {
+      password,
+      headers: browser.headers(),
+    });
     if (started.outcome.kind !== "started") assert.fail(started.outcome.kind);
     browser.apply(started.headers);
     assert.equal(started.outcome.recoveryCodes.length, 10);
-    assert.match(started.outcome.totpUri, /^otpauth:\/\/totp\/Legal%20Workspace:/);
+    assert.match(
+      started.outcome.totpUri,
+      /^otpauth:\/\/totp\/Legal%20Workspaces:/,
+    );
+    assert.equal(
+      new URL(started.outcome.totpUri).searchParams.get("issuer"),
+      "Legal Workspaces",
+    );
 
     const bad = await finishTwoFactorSetup(deps, {
       code: wrongCode(started.outcome.totpUri),
@@ -438,7 +569,11 @@ describe("sign-in and two-step verification", () => {
     browser.apply(good.headers);
     const upgraded = await verifySession(deps, browser.headers());
     assert.equal(upgraded?.twoFactorEnabled, true);
-    assert.notEqual(upgraded?.sessionId, session?.sessionId, "the session was replaced");
+    assert.notEqual(
+      upgraded?.sessionId,
+      session?.sessionId,
+      "the session was replaced",
+    );
 
     member = {
       email,
@@ -472,7 +607,10 @@ describe("sign-in and two-step verification", () => {
       assert.equal(result.outcome.kind, "setup_required");
       device.apply(result.headers);
     }
-    const started = await beginTwoFactorSetup(deps, { password, headers: deviceA.headers() });
+    const started = await beginTwoFactorSetup(deps, {
+      password,
+      headers: deviceA.headers(),
+    });
     if (started.outcome.kind !== "started") assert.fail(started.outcome.kind);
     deviceA.apply(started.headers);
     const finished = await finishTwoFactorSetup(deps, {
@@ -481,8 +619,15 @@ describe("sign-in and two-step verification", () => {
     });
     assert.equal(finished.outcome.kind, "enabled");
     deviceA.apply(finished.headers);
-    assert.equal((await verifySession(deps, deviceA.headers()))?.twoFactorEnabled, true);
-    assert.equal(await verifySession(deps, deviceB.headers()), null, "device B is signed out");
+    assert.equal(
+      (await verifySession(deps, deviceA.headers()))?.twoFactorEnabled,
+      true,
+    );
+    assert.equal(
+      await verifySession(deps, deviceB.headers()),
+      null,
+      "device B is signed out",
+    );
   });
 
   test("signing in again needs the password and then an authenticator code", async () => {
@@ -525,9 +670,20 @@ describe("sign-in and two-step verification", () => {
     assert.equal(first.outcome.kind, "signed_in");
     const before = await sessionCount(member.userId);
     const replay = await signInWithCode(member, code);
-    assert.equal(replay.outcome.kind, "invalid_code");
-    assert.equal(await sessionCount(member.userId), before, "the replay left no session");
+    // The challenge is spent, so the person must start again from the password.
+    assert.equal(replay.outcome.kind, "start_again");
+    assert.equal(
+      await sessionCount(member.userId),
+      before,
+      "the replay left no session",
+    );
     assert.equal(await verifySession(deps, replay.browser.headers()), null);
+    assert.equal(
+      replay.browser.headers().get("cookie")?.includes("session_token=") ??
+        false,
+      false,
+      "the replayed session's cookie is expired",
+    );
   });
 
   test("new recovery codes replace the old ones and need the password", async () => {
@@ -566,7 +722,10 @@ describe("sign-in and two-step verification", () => {
       assert.equal(second.outcome.kind, expected);
     }
     await deliverNotices();
-    assert.equal(lastEmailTo(member.email).subject, "You have new recovery codes");
+    assert.equal(
+      lastEmailTo(member.email).subject,
+      "You have new recovery codes",
+    );
   });
 });
 
@@ -576,7 +735,10 @@ describe("sign-in and two-step verification", () => {
 
 describe("abuse limits", () => {
   test("repeated password attempts for one account are limited before the password is checked", async () => {
-    const member = await enrolMember("drew.castillo@harborview.example.test", "Drew Castillo");
+    const member = await enrolMember(
+      "drew.castillo@harborview.example.test",
+      "Drew Castillo",
+    );
     await migrator.query("delete from identity.rate_limits");
     for (let attempt = 0; attempt < 10; attempt += 1) {
       const wrong = await signInWithPassword(deps, {
@@ -592,14 +754,19 @@ describe("abuse limits", () => {
       headers: new Browser().headers(),
     });
     assert.equal(limited.outcome.kind, "rate_limited");
-    const stored = await migrator.query<{ key: string }>("select key from identity.rate_limits");
+    const stored = await migrator.query<{ key: string }>(
+      "select key from identity.rate_limits",
+    );
     for (const row of stored.rows) {
       assert.doesNotMatch(row.key, /@/, "no raw email address is stored");
     }
   });
 
   test("ten wrong codes lock two-step verification, even for a right code", async () => {
-    const member = await enrolMember("kai.brennan@harborview.example.test", "Kai Brennan");
+    const member = await enrolMember(
+      "kai.brennan@harborview.example.test",
+      "Kai Brennan",
+    );
     await forgetUsedCodes(member.userId);
     const wrong = wrongCode(member.totpUri);
     for (let round = 0; round < 2; round += 1) {
@@ -616,7 +783,10 @@ describe("abuse limits", () => {
           codeKind: "authenticator",
           headers: browser.headers(),
         });
-        assert.ok(["invalid_code", "locked"].includes(result.outcome.kind), result.outcome.kind);
+        assert.ok(
+          ["invalid_code", "locked"].includes(result.outcome.kind),
+          result.outcome.kind,
+        );
       }
     }
     const { outcome } = await signInWithCode(member, totp(member.totpUri));
@@ -637,7 +807,10 @@ describe("session limits and revocation", () => {
   let member: Member;
 
   before(async () => {
-    member = await enrolMember("sam.whitfield@harborview.example.test", "Sam Whitfield");
+    member = await enrolMember(
+      "sam.whitfield@harborview.example.test",
+      "Sam Whitfield",
+    );
   });
 
   test("activity keeps a session alive and is recorded at most once a minute", async () => {
@@ -665,9 +838,10 @@ describe("session limits and revocation", () => {
       [session.sessionId],
     );
     assert.equal(await verifySession(deps, browser.headers()), null);
-    const remaining = await migrator.query("select 1 from identity.sessions where id = $1", [
-      session.sessionId,
-    ]);
+    const remaining = await migrator.query(
+      "select 1 from identity.sessions where id = $1",
+      [session.sessionId],
+    );
     assert.equal(remaining.rowCount, 0, "the ended session was deleted");
     assert.equal(await verifySession(deps, browser.headers()), null);
   });
@@ -684,10 +858,17 @@ describe("session limits and revocation", () => {
   });
 
   test("an administrator can reset another member's two-step verification only within the rules", async () => {
-    const jamie = await enrolMember("jamie.ortiz@harborview.example.test", "Jamie Ortiz");
+    const jamie = await enrolMember(
+      "jamie.ortiz@harborview.example.test",
+      "Jamie Ortiz",
+    );
     const browser = await signInFully(jamie);
     await resetTwoFactor(app.db, averyAtHarborview, jamie.userId);
-    assert.equal(await verifySession(deps, browser.headers()), null, "sessions ended");
+    assert.equal(
+      await verifySession(deps, browser.headers()),
+      null,
+      "sessions ended",
+    );
     const state = await migrator.query<{ enabled: boolean; factors: number }>(
       `select person.two_factor_enabled as enabled,
               (select count(*)::int from identity.two_factors where user_id = person.id) as factors
@@ -700,7 +881,11 @@ describe("session limits and revocation", () => {
       password,
       headers: new Browser().headers(),
     });
-    assert.equal(again.outcome.kind, "setup_required", "a new authenticator is required");
+    assert.equal(
+      again.outcome.kind,
+      "setup_required",
+      "a new authenticator is required",
+    );
     await deliverNotices();
     const notice = lastEmailTo(jamie.email);
     assert.equal(notice.subject, "Your two-step verification was reset");
@@ -715,9 +900,129 @@ describe("session limits and revocation", () => {
       "member_of_other_tenant",
     );
     await rejectsWithIdentityCode(
-      resetTwoFactor(app.db, { userId: casey.id, tenantId: harborview }, jamie.userId),
+      resetTwoFactor(
+        app.db,
+        { userId: casey.id, tenantId: harborview },
+        jamie.userId,
+      ),
       "not_authorized",
     );
+  });
+
+  test("an operator resets a member of two departments, and each department's Legal Administrator is told", async () => {
+    const dana = await enrolMember(
+      "dana.whitlock@harborview.example.test",
+      "Dana Whitlock",
+    );
+    const browser = await signInFully(dana);
+    // Arrange a second, active membership, as an accepted Alderbrook
+    // invitation would leave it.
+    const alderbrook = fixtureTenants.alderbrook.id;
+    await migrator.query(
+      "insert into app.tenant_memberships (tenant_id, user_id, status) values ($1, $2, 'active')",
+      [alderbrook, dana.userId],
+    );
+    await migrator.query(
+      "insert into app.membership_roles (tenant_id, user_id, role) values ($1, $2, 'paralegal')",
+      [alderbrook, dana.userId],
+    );
+    await rejectsWithIdentityCode(
+      resetTwoFactor(app.db, averyAtHarborview, dana.userId),
+      "member_of_other_tenant",
+    );
+
+    await deliverNotices(); // enrolment's own notice, so only the reset's follow
+    const before = mailer.sent.length;
+    const result = await operatorResetTwoFactor(migratorDb, dana.email);
+    assert.deepEqual(result.departments, [
+      fixtureTenants.alderbrook.name,
+      fixtureTenants.harborview.name,
+    ]);
+    assert.equal(
+      await verifySession(deps, browser.headers()),
+      null,
+      "sessions ended",
+    );
+    const state = await migrator.query<{ enabled: boolean; factors: number }>(
+      `select person.two_factor_enabled as enabled,
+              (select count(*)::int from identity.two_factors where user_id = person.id) as factors
+       from identity.users as person where person.id = $1`,
+      [dana.userId],
+    );
+    assert.deepEqual(state.rows[0], { enabled: false, factors: 0 });
+    const again = await signInWithPassword(deps, {
+      email: dana.email,
+      password,
+      headers: new Browser().headers(),
+    });
+    assert.equal(again.outcome.kind, "setup_required");
+
+    const events = await migrator.query<{
+      tenant_id: string | null;
+      actor_user_id: string | null;
+    }>(
+      `select tenant_id, actor_user_id from identity.security_events
+       where event_type = 'two_factor_reset' and subject_user_id = $1
+       order by tenant_id nulls first`,
+      [dana.userId],
+    );
+    // Fixture IDs order Harborview (…0001) before Alderbrook (…0002).
+    assert.deepEqual(
+      events.rows,
+      [
+        { tenant_id: null, actor_user_id: null },
+        { tenant_id: harborview, actor_user_id: null },
+        { tenant_id: alderbrook, actor_user_id: null },
+      ],
+      "one account-level event and one per department, with no actor",
+    );
+
+    await deliverNotices();
+    const sent = mailer.sent.slice(before);
+    const toDana = sent.filter((message) => message.to === dana.email);
+    assert.equal(toDana.length, 1, "the person is told exactly once");
+    assert.equal(toDana[0]?.subject, "Your two-step verification was reset");
+    assert.match(
+      toDana[0]?.text ?? "",
+      /A Legal Workspaces operator reset two-step verification on your Legal Workspaces account/,
+    );
+    for (const administrator of [avery, morgan]) {
+      const notices = sent.filter(
+        (message) =>
+          message.to === administrator.email &&
+          message.subject === "Two-step verification was reset for a member",
+      );
+      assert.equal(
+        notices.length,
+        1,
+        `${administrator.displayName} is told once`,
+      );
+      assert.match(
+        notices[0]?.text ?? "",
+        /A Legal Workspaces operator reset two-step verification for Dana Whitlock/,
+      );
+    }
+  });
+
+  test("an operator reset needs a known account with two-step verification on", async () => {
+    const eventsFor = async (userId: string) =>
+      (
+        await migrator.query(
+          "select 1 from identity.security_events where subject_user_id = $1 and event_type = 'two_factor_reset'",
+          [userId],
+        )
+      ).rowCount;
+    await assert.rejects(
+      operatorResetTwoFactor(migratorDb, "nobody.here@harborview.example.test"),
+      OperatorResetError,
+    );
+    const caseyEvents = await eventsFor(casey.id);
+    await assert.rejects(
+      operatorResetTwoFactor(migratorDb, casey.email),
+      /nothing to reset/,
+      "Casey has never turned on two-step verification",
+    );
+    assert.equal(await eventsFor(casey.id), caseyEvents, "nothing recorded");
   });
 
   test("revoking a member ends their sessions; they are not emailed", async () => {
@@ -740,7 +1045,11 @@ describe("session limits and revocation", () => {
       "invalid_target",
     );
     await rejectsWithIdentityCode(
-      revokeMembership(app.db, { userId: casey.id, tenantId: harborview }, avery.id),
+      revokeMembership(
+        app.db,
+        { userId: casey.id, tenantId: harborview },
+        avery.id,
+      ),
       "not_authorized",
     );
   });
@@ -754,7 +1063,10 @@ describe("passwords", () => {
   let member: Member;
 
   before(async () => {
-    member = await enrolMember("noor.haddad@harborview.example.test", "Noor Haddad");
+    member = await enrolMember(
+      "noor.haddad@harborview.example.test",
+      "Noor Haddad",
+    );
   });
 
   test("a reset request gets the same answer whether or not the address has an account", async () => {
@@ -764,13 +1076,20 @@ describe("passwords", () => {
       headers: new Browser().headers(),
     });
     assert.equal(unknown.outcome.kind, "sent_if_known");
-    assert.equal(mailer.sent.length, before, "nothing is sent for an unknown address");
+    assert.equal(
+      mailer.sent.length,
+      before,
+      "nothing is sent for an unknown address",
+    );
     const known = await requestPasswordReset(deps, {
       email: member.email,
       headers: new Browser().headers(),
     });
     assert.deepEqual(known.outcome, unknown.outcome);
-    assert.equal(lastEmailTo(member.email).subject, "Reset your Legal Workspace password");
+    assert.equal(
+      lastEmailTo(member.email).subject,
+      "Reset your Legal Workspaces password",
+    );
   });
 
   test("a reset link works once, ends every session and tells the person", async () => {
@@ -795,7 +1114,11 @@ describe("passwords", () => {
       headers: new Browser().headers(),
     });
     assert.equal(replay.outcome.kind, "invalid_link");
-    assert.equal(await verifySession(deps, browser.headers()), null, "sessions ended");
+    assert.equal(
+      await verifySession(deps, browser.headers()),
+      null,
+      "sessions ended",
+    );
     const oldPassword = await signInWithPassword(deps, {
       email: member.email,
       password,
@@ -804,7 +1127,10 @@ describe("passwords", () => {
     assert.equal(oldPassword.outcome.kind, "invalid_credentials");
     await signInFully(member, newPassword);
     await deliverNotices();
-    assert.equal(lastEmailTo(member.email).subject, "Your Legal Workspace password was changed");
+    assert.equal(
+      lastEmailTo(member.email).subject,
+      "Your Legal Workspaces password was changed",
+    );
     // Restore the shared password for later tests.
     const restore = await signInFully(member, newPassword);
     const restored = await changePassword(deps, {
@@ -817,7 +1143,10 @@ describe("passwords", () => {
   });
 
   test("an expired reset link does not work, and requests are limited per account", async () => {
-    await requestPasswordReset(deps, { email: member.email, headers: new Browser().headers() });
+    await requestPasswordReset(deps, {
+      email: member.email,
+      headers: new Browser().headers(),
+    });
     const token = linkToken(lastEmailTo(member.email).text, "/reset-password");
     await migrator.query(
       "update identity.verifications set expires_at = now() - interval '1 second' where identifier = $1",
@@ -832,14 +1161,21 @@ describe("passwords", () => {
 
     await migrator.query("delete from identity.rate_limits");
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      await requestPasswordReset(deps, { email: member.email, headers: new Browser().headers() });
+      await requestPasswordReset(deps, {
+        email: member.email,
+        headers: new Browser().headers(),
+      });
     }
     const before = mailer.sent.length;
     const limited = await requestPasswordReset(deps, {
       email: member.email,
       headers: new Browser().headers(),
     });
-    assert.equal(limited.outcome.kind, "sent_if_known", "the answer does not change");
+    assert.equal(
+      limited.outcome.kind,
+      "sent_if_known",
+      "the answer does not change",
+    );
     assert.equal(mailer.sent.length, before, "but nothing more is sent");
   });
 
@@ -861,10 +1197,20 @@ describe("passwords", () => {
     });
     assert.equal(changed.outcome.kind, "changed");
     laptop.apply(changed.headers);
-    assert.ok(await verifySession(deps, laptop.headers()), "this session continues");
-    assert.equal(await verifySession(deps, phone.headers()), null, "other sessions end");
+    assert.ok(
+      await verifySession(deps, laptop.headers()),
+      "this session continues",
+    );
+    assert.equal(
+      await verifySession(deps, phone.headers()),
+      null,
+      "other sessions end",
+    );
     await deliverNotices();
-    assert.equal(lastEmailTo(member.email).subject, "Your Legal Workspace password was changed");
+    assert.equal(
+      lastEmailTo(member.email).subject,
+      "Your Legal Workspaces password was changed",
+    );
   });
 });
 
@@ -893,7 +1239,10 @@ describe("bootstrap and administrator handover", () => {
       },
       { mailer, baseUrl },
     );
-    const rowanToken = linkToken(lastEmailTo("rowan.ellery@kestrel.example.test").text, "/invitation");
+    const rowanToken = linkToken(
+      lastEmailTo("rowan.ellery@kestrel.example.test").text,
+      "/invitation",
+    );
     const rowan = await acceptInvitationWithNewAccount(identity.db, {
       token: rowanToken,
       displayName: "Rowan Ellery",
@@ -911,7 +1260,10 @@ describe("bootstrap and administrator handover", () => {
           [kestrelId, userId],
         )
       ).rows.map((row) => row.role);
-    assert.deepEqual(await rolesOf(rowan.userId), ["attorney", "legal_administrator"]);
+    assert.deepEqual(await rolesOf(rowan.userId), [
+      "attorney",
+      "legal_administrator",
+    ]);
 
     await assert.rejects(
       createBootstrapInvitation(
@@ -937,13 +1289,20 @@ describe("bootstrap and administrator handover", () => {
       },
       { mailer, baseUrl },
     );
-    const leeToken = linkToken(lastEmailTo("lee.marsh@kestrel.example.test").text, "/invitation");
+    const leeToken = linkToken(
+      lastEmailTo("lee.marsh@kestrel.example.test").text,
+      "/invitation",
+    );
     const lee = await acceptInvitationWithNewAccount(identity.db, {
       token: leeToken,
       displayName: "Lee Marsh",
       password,
     });
-    assert.deepEqual(await rolesOf(rowan.userId), ["attorney"], "the attorney keeps Attorney only");
+    assert.deepEqual(
+      await rolesOf(rowan.userId),
+      ["attorney"],
+      "the attorney keeps Attorney only",
+    );
     assert.deepEqual(await rolesOf(lee.userId), ["legal_administrator"]);
     const handover = await migrator.query(
       "select 1 from identity.security_events where event_type = 'administrator_handover' and subject_user_id = $1",
@@ -952,7 +1311,10 @@ describe("bootstrap and administrator handover", () => {
     assert.equal(handover.rowCount, 1);
     await deliverNotices();
     const notice = lastEmailTo("rowan.ellery@kestrel.example.test");
-    assert.equal(notice.subject, "Legal Workspace has a new Legal Administrator");
+    assert.equal(
+      notice.subject,
+      "Legal Workspaces has a new Legal Administrator",
+    );
     assert.match(notice.text, /Lee Marsh joined/);
     assert.match(notice.text, /You keep your Attorney role/);
   });
@@ -968,14 +1330,21 @@ describe("bootstrap and administrator handover", () => {
       },
       { mailer, baseUrl },
     );
-    const token = linkToken(lastEmailTo("ash.porter@wren.example.test").text, "/invitation");
+    const token = linkToken(
+      lastEmailTo("ash.porter@wren.example.test").text,
+      "/invitation",
+    );
     await migrator.query(
       `insert into app.tenant_memberships (tenant_id, user_id, status)
        select id, $1, 'active' from app.tenants where slug = 'wren-legal'`,
       [morgan.id],
     );
     await rejectsWithIdentityCode(
-      acceptInvitationWithNewAccount(identity.db, { token, displayName: "Ash Porter", password }),
+      acceptInvitationWithNewAccount(identity.db, {
+        token,
+        displayName: "Ash Porter",
+        password,
+      }),
       "attorney_administrator_combination",
     );
   });
@@ -1012,7 +1381,10 @@ describe("least privilege", () => {
       "used_authenticator_codes",
       "notifications",
     ]) {
-      await rejectsWithState(appRole.query(`select 1 from identity.${table} limit 1`), "42501");
+      await rejectsWithState(
+        appRole.query(`select 1 from identity.${table} limit 1`),
+        "42501",
+      );
     }
   });
 
@@ -1039,11 +1411,17 @@ describe("least privilege", () => {
       "42501",
     );
     await rejectsWithState(
-      identityRole.query("update identity.users set email = email where id = $1", [avery.id]),
+      identityRole.query(
+        "update identity.users set email = email where id = $1",
+        [avery.id],
+      ),
       "42501",
     );
     await rejectsWithState(
-      identityRole.query("delete from identity.two_factors where user_id = $1", [avery.id]),
+      identityRole.query(
+        "delete from identity.two_factors where user_id = $1",
+        [avery.id],
+      ),
       "42501",
     );
   });
@@ -1051,8 +1429,13 @@ describe("least privilege", () => {
   test("access activity is visible to the department's Legal Administrators only", async () => {
     const administrator = await loadPeopleOverview(app.db, averyAtHarborview);
     assert.ok(administrator.activity.length > 0);
-    assert.ok(administrator.members.some((person) => person.email === avery.email));
-    const attorney = await loadPeopleOverview(app.db, { userId: casey.id, tenantId: harborview });
+    assert.ok(
+      administrator.members.some((person) => person.email === avery.email),
+    );
+    const attorney = await loadPeopleOverview(app.db, {
+      userId: casey.id,
+      tenantId: harborview,
+    });
     assert.equal(attorney.activity.length, 0);
   });
 });
@@ -1068,12 +1451,23 @@ describe("code lists match the database checks", () => {
       [constraint],
     );
     const definition = result.rows[0]?.definition ?? "";
-    return [...definition.matchAll(/'([a-z_]+)'/g)].map((match) => match[1] ?? "").sort();
+    return [...definition.matchAll(/'([a-z_]+)'/g)]
+      .map((match) => match[1] ?? "")
+      .sort();
   }
 
   test("roles, event types and notice kinds", async () => {
-    assert.deepEqual(await checkValues("membership_roles_role_check"), [...legalRoles].sort());
-    assert.deepEqual(await checkValues("security_events_type_check"), [...securityEventTypes].sort());
-    assert.deepEqual(await checkValues("notifications_kind_check"), [...notificationKinds].sort());
+    assert.deepEqual(
+      await checkValues("membership_roles_role_check"),
+      [...legalRoles].sort(),
+    );
+    assert.deepEqual(
+      await checkValues("security_events_type_check"),
+      [...securityEventTypes].sort(),
+    );
+    assert.deepEqual(
+      await checkValues("notifications_kind_check"),
+      [...notificationKinds].sort(),
+    );
   });
 });

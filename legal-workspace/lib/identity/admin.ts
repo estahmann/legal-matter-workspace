@@ -4,7 +4,7 @@
  * functions, which take the actor and tenant from that context and re-check
  * the Legal Administrator role; reads are limited by row-level security.
  */
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   invitations,
@@ -83,6 +83,25 @@ export async function currentRoles(
       ),
   );
   return rows.map((row) => row.role);
+}
+
+/** Active members of the current tenant (for the handover notice). */
+export async function activeMemberCount(
+  appDb: RuntimeDatabase,
+  context: TenantContextRequest,
+): Promise<number> {
+  const [row] = await withTenantContext(appDb, context, (tx) =>
+    tx
+      .select({ members: count() })
+      .from(tenantMemberships)
+      .where(
+        and(
+          eq(tenantMemberships.tenantId, context.tenantId),
+          eq(tenantMemberships.status, "active"),
+        ),
+      ),
+  );
+  return row?.members ?? 0;
 }
 
 export interface Member {

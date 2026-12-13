@@ -34,7 +34,8 @@ export async function touchSession(
   if (session === undefined) return "ended";
 
   const nowMs = now.getTime();
-  const idle = nowMs - session.lastActiveAt.getTime() >= SESSION_IDLE_SECONDS * 1000;
+  const idle =
+    nowMs - session.lastActiveAt.getTime() >= SESSION_IDLE_SECONDS * 1000;
   const tooOld =
     nowMs - session.createdAt.getTime() >= SESSION_ABSOLUTE_SECONDS * 1000 ||
     session.expiresAt.getTime() <= nowMs;
@@ -49,7 +50,10 @@ export async function touchSession(
       .update(sessions)
       .set({ lastActiveAt: now })
       .where(
-        and(eq(sessions.id, sessionId), lte(sessions.lastActiveAt, refreshBefore)),
+        and(
+          eq(sessions.id, sessionId),
+          lte(sessions.lastActiveAt, refreshBefore),
+        ),
       );
   }
   return "active";

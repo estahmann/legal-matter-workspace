@@ -1,5 +1,5 @@
 /**
- * Better Auth instance for Legal Workspace (LW-004, ADR-003).
+ * Better Auth instance for Legal Workspaces (LW-004, ADR-003).
  *
  * Framework-neutral so tests can build one against the test database; the
  * application's instance lives in lib/auth/server.ts. Better Auth's HTTP
@@ -53,7 +53,10 @@ const EMAIL_PATTERN = /[^\s@]+@[^\s@]+/g;
 const LONG_OPAQUE_VALUE = /[A-Za-z0-9_-]{24,}/g;
 
 /** Library messages only; arguments (users, requests, errors) are dropped. */
-function redactedLog(level: "debug" | "info" | "warn" | "error", message: string): void {
+function redactedLog(
+  level: "debug" | "info" | "warn" | "error",
+  message: string,
+): void {
   if (level === "debug" || level === "info") return;
   const safe = message
     .replace(EMAIL_PATTERN, "[email]")
@@ -68,7 +71,7 @@ export function createAuth({
   runInBackground,
 }: AuthDependencies) {
   return betterAuth({
-    appName: "Legal Workspace",
+    appName: "Legal Workspaces",
     baseURL: config.baseUrl,
     secret: config.secret,
     trustedOrigins: [config.baseUrl],

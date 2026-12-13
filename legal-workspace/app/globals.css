@@ -1,26 +1,110 @@
 @import "tailwindcss";
 
+/*
+ * Legal Workspaces theme (LW-004 first use; LW-042 owns and documents it).
+ * Semantic tokens only: components say "ink" or "danger", never a hex value,
+ * so the light and dark themes stay in one place. Every text pair meets
+ * WCAG 2.2 AA 4.5:1 and every control edge 3:1 in both themes; the measured
+ * ratios are recorded in DEVELOPMENT_STATUS.md.
+ */
 :root {
-  --background: #fafaf9;
-  --foreground: #18181b;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: monospace;
+  color-scheme: light dark;
+  --lw-paper: #f3f5f8;
+  --lw-surface: #ffffff;
+  --lw-ink: #14202e;
+  --lw-ink-muted: #4a5868;
+  --lw-line: #d5dce4;
+  --lw-line-strong: #7a8797;
+  --lw-accent: #1d5c8c;
+  --lw-accent-hover: #164a72;
+  --lw-on-accent: #ffffff;
+  --lw-danger: #a2261c;
+  --lw-danger-ink: #7e1d15;
+  --lw-danger-bg: #fdecea;
+  --lw-danger-line: #f2c4bf;
+  --lw-success: #1b6435;
+  --lw-success-bg: #e6f4ea;
+  --lw-success-line: #a9d5b5;
+  --lw-notice-ink: #6b4300;
+  --lw-notice-bg: #fff3d6;
+  --lw-notice-line: #e8c46a;
+  --lw-brand: #14202e;
+  --lw-on-brand: #e9eef4;
+  --lw-on-brand-muted: #a9b6c4;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #101415;
-    --foreground: #f4f4f5;
+    --lw-paper: #0e151d;
+    --lw-surface: #16202b;
+    --lw-ink: #e6ecf2;
+    --lw-ink-muted: #a7b4c2;
+    --lw-line: #2b3847;
+    --lw-line-strong: #6e7f92;
+    --lw-accent: #8dbde6;
+    --lw-accent-hover: #a9cfef;
+    --lw-on-accent: #0b1622;
+    --lw-danger: #f4a39b;
+    --lw-danger-ink: #f8c9c3;
+    --lw-danger-bg: #3b1613;
+    --lw-danger-line: #74302a;
+    --lw-success: #85d6a0;
+    --lw-success-bg: #10301d;
+    --lw-success-line: #2f6b45;
+    --lw-notice-ink: #f4cf7e;
+    --lw-notice-bg: #33270a;
+    --lw-notice-line: #7a5a17;
+    --lw-brand: #0a1018;
+    --lw-on-brand: #e6ecf2;
+    --lw-on-brand-muted: #a7b4c2;
   }
 }
 
+@theme inline {
+  --color-paper: var(--lw-paper);
+  --color-surface: var(--lw-surface);
+  --color-ink: var(--lw-ink);
+  --color-ink-muted: var(--lw-ink-muted);
+  --color-line: var(--lw-line);
+  --color-line-strong: var(--lw-line-strong);
+  --color-accent: var(--lw-accent);
+  --color-accent-hover: var(--lw-accent-hover);
+  --color-on-accent: var(--lw-on-accent);
+  --color-danger: var(--lw-danger);
+  --color-danger-ink: var(--lw-danger-ink);
+  --color-danger-bg: var(--lw-danger-bg);
+  --color-danger-line: var(--lw-danger-line);
+  --color-success: var(--lw-success);
+  --color-success-bg: var(--lw-success-bg);
+  --color-success-line: var(--lw-success-line);
+  --color-notice-ink: var(--lw-notice-ink);
+  --color-notice-bg: var(--lw-notice-bg);
+  --color-notice-line: var(--lw-notice-line);
+  --color-brand: var(--lw-brand);
+  --color-on-brand: var(--lw-on-brand);
+  --color-on-brand-muted: var(--lw-on-brand-muted);
+  /* System fonts until LW-042 decides on bundling a typeface; no font is
+     fetched from a third party at build or run time. */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--lw-paper);
+  color: var(--lw-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--lw-accent);
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none;
+  }
 }

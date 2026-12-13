@@ -111,14 +111,10 @@
         "accounts_user_id_users_id_fk": {
           "name": "accounts_user_id_users_id_fk",
           "tableFrom": "accounts",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -127,10 +123,7 @@
       "uniqueConstraints": {
         "accounts_provider_account_key": {
           "name": "accounts_provider_account_key",
-          "columns": [
-            "provider_id",
-            "account_id"
-          ],
+          "columns": ["provider_id", "account_id"],
           "nullsNotDistinct": false
         }
       },
@@ -191,30 +184,20 @@
         "business_units_tenant_id_tenants_id_fk": {
           "name": "business_units_tenant_id_tenants_id_fk",
           "tableFrom": "business_units",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "business_units_lead_membership_fkey": {
           "name": "business_units_lead_membership_fkey",
           "tableFrom": "business_units",
-          "columnsFrom": [
-            "tenant_id",
-            "lead_user_id"
-          ],
+          "columnsFrom": ["tenant_id", "lead_user_id"],
           "tableTo": "tenant_memberships",
           "schemaTo": "app",
-          "columnsTo": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsTo": ["tenant_id", "user_id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         }
@@ -222,19 +205,13 @@
       "compositePrimaryKeys": {
         "business_units_pkey": {
           "name": "business_units_pkey",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
+          "columns": ["tenant_id", "id"]
         }
       },
       "uniqueConstraints": {
         "business_units_tenant_code_key": {
           "name": "business_units_tenant_code_key",
-          "columns": [
-            "tenant_id",
-            "code"
-          ],
+          "columns": ["tenant_id", "code"],
           "nullsNotDistinct": false
         }
       },
@@ -364,60 +341,40 @@
         "invitations_tenant_id_tenants_id_fk": {
           "name": "invitations_tenant_id_tenants_id_fk",
           "tableFrom": "invitations",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "invitations_accepted_user_id_users_id_fk": {
           "name": "invitations_accepted_user_id_users_id_fk",
           "tableFrom": "invitations",
-          "columnsFrom": [
-            "accepted_user_id"
-          ],
+          "columnsFrom": ["accepted_user_id"],
           "tableTo": "users",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "invitations_invited_by_fkey": {
           "name": "invitations_invited_by_fkey",
           "tableFrom": "invitations",
-          "columnsFrom": [
-            "tenant_id",
-            "invited_by"
-          ],
+          "columnsFrom": ["tenant_id", "invited_by"],
           "tableTo": "tenant_memberships",
           "schemaTo": "app",
-          "columnsTo": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsTo": ["tenant_id", "user_id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "invitations_revoked_by_fkey": {
           "name": "invitations_revoked_by_fkey",
           "tableFrom": "invitations",
-          "columnsFrom": [
-            "tenant_id",
-            "revoked_by"
-          ],
+          "columnsFrom": ["tenant_id", "revoked_by"],
           "tableTo": "tenant_memberships",
           "schemaTo": "app",
-          "columnsTo": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsTo": ["tenant_id", "user_id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         }
@@ -425,18 +382,13 @@
       "compositePrimaryKeys": {
         "invitations_pkey": {
           "name": "invitations_pkey",
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
+          "columns": ["tenant_id", "id"]
         }
       },
       "uniqueConstraints": {
         "invitations_token_hash_key": {
           "name": "invitations_token_hash_key",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "nullsNotDistinct": false
         }
       },
@@ -530,46 +482,30 @@
         "membership_roles_tenant_id_tenants_id_fk": {
           "name": "membership_roles_tenant_id_tenants_id_fk",
           "tableFrom": "membership_roles",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "membership_roles_membership_fkey": {
           "name": "membership_roles_membership_fkey",
           "tableFrom": "membership_roles",
-          "columnsFrom": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsFrom": ["tenant_id", "user_id"],
           "tableTo": "tenant_memberships",
           "schemaTo": "app",
-          "columnsTo": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsTo": ["tenant_id", "user_id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "membership_roles_granted_by_fkey": {
           "name": "membership_roles_granted_by_fkey",
           "tableFrom": "membership_roles",
-          "columnsFrom": [
-            "tenant_id",
-            "granted_by"
-          ],
+          "columnsFrom": ["tenant_id", "granted_by"],
           "tableTo": "tenant_memberships",
           "schemaTo": "app",
-          "columnsTo": [
-            "tenant_id",
-            "user_id"
-          ],
+          "columnsTo": ["tenant_id", "user_id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         }
@@ -577,11 +513,7 @@
       "compositePrimaryKeys": {
         "membership_roles_pkey": {
           "name": "membership_roles_pkey",
-          "columns": [
-            "tenant_id",
-            "user_id",
-            "role"
-          ]
+          "columns": ["tenant_id", "user_id", "role"]
         }
       },
       "uniqueConstraints": {},
@@ -706,28 +638,20 @@
         "notifications_event_id_security_events_id_fk": {
           "name": "notifications_event_id_security_events_id_fk",
           "tableFrom": "notifications",
-          "columnsFrom": [
-            "event_id"
-          ],
+          "columnsFrom": ["event_id"],
           "tableTo": "security_events",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "notifications_recipient_user_id_users_id_fk": {
           "name": "notifications_recipient_user_id_users_id_fk",
           "tableFrom": "notifications",
-          "columnsFrom": [
-            "recipient_user_id"
-          ],
+          "columnsFrom": ["recipient_user_id"],
           "tableTo": "users",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         }
@@ -736,11 +660,7 @@
       "uniqueConstraints": {
         "notifications_event_recipient_kind_key": {
           "name": "notifications_event_recipient_kind_key",
-          "columns": [
-            "event_id",
-            "recipient_user_id",
-            "kind"
-          ],
+          "columns": ["event_id", "recipient_user_id", "kind"],
           "nullsNotDistinct": false
         }
       },
@@ -906,42 +826,30 @@
         "security_events_tenant_id_tenants_id_fk": {
           "name": "security_events_tenant_id_tenants_id_fk",
           "tableFrom": "security_events",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "security_events_actor_user_id_users_id_fk": {
           "name": "security_events_actor_user_id_users_id_fk",
           "tableFrom": "security_events",
-          "columnsFrom": [
-            "actor_user_id"
-          ],
+          "columnsFrom": ["actor_user_id"],
           "tableTo": "users",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "security_events_subject_user_id_users_id_fk": {
           "name": "security_events_subject_user_id_users_id_fk",
           "tableFrom": "security_events",
-          "columnsFrom": [
-            "subject_user_id"
-          ],
+          "columnsFrom": ["subject_user_id"],
           "tableTo": "users",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         }
@@ -1041,14 +949,10 @@
         "sessions_user_id_users_id_fk": {
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1057,9 +961,7 @@
       "uniqueConstraints": {
         "sessions_token_key": {
           "name": "sessions_token_key",
-          "columns": [
-            "token"
-          ],
+          "columns": ["token"],
           "nullsNotDistinct": false
         }
       },
@@ -1126,28 +1028,20 @@
         "tenant_memberships_tenant_id_tenants_id_fk": {
           "name": "tenant_memberships_tenant_id_tenants_id_fk",
           "tableFrom": "tenant_memberships",
-          "columnsFrom": [
-            "tenant_id"
-          ],
+          "columnsFrom": ["tenant_id"],
           "tableTo": "tenants",
           "schemaTo": "app",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         },
         "tenant_memberships_user_id_users_id_fk": {
           "name": "tenant_memberships_user_id_users_id_fk",
           "tableFrom": "tenant_memberships",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         }
@@ -1155,10 +1049,7 @@
       "compositePrimaryKeys": {
         "tenant_memberships_pkey": {
           "name": "tenant_memberships_pkey",
-          "columns": [
-            "tenant_id",
-            "user_id"
-          ]
+          "columns": ["tenant_id", "user_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1212,9 +1103,7 @@
       "uniqueConstraints": {
         "tenants_slug_key": {
           "name": "tenants_slug_key",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "nullsNotDistinct": false
         }
       },
@@ -1286,14 +1175,10 @@
         "two_factors_user_id_users_id_fk": {
           "name": "two_factors_user_id_users_id_fk",
           "tableFrom": "two_factors",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1302,9 +1187,7 @@
       "uniqueConstraints": {
         "two_factors_user_id_key": {
           "name": "two_factors_user_id_key",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "nullsNotDistinct": false
         }
       },
@@ -1340,14 +1223,10 @@
         "used_authenticator_codes_user_id_users_id_fk": {
           "name": "used_authenticator_codes_user_id_users_id_fk",
           "tableFrom": "used_authenticator_codes",
-          "columnsFrom": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
           "tableTo": "users",
           "schemaTo": "identity",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         }
@@ -1355,10 +1234,7 @@
       "compositePrimaryKeys": {
         "used_authenticator_codes_pkey": {
           "name": "used_authenticator_codes_pkey",
-          "columns": [
-            "user_id",
-            "code_digest"
-          ]
+          "columns": ["user_id", "code_digest"]
         }
       },
       "uniqueConstraints": {},

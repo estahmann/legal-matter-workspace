@@ -28,7 +28,7 @@ export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 128;
 
 export const RECOVERY_CODE_COUNT = 10;
-export const AUTHENTICATOR_ISSUER = "Legal Workspace";
+export const AUTHENTICATOR_ISSUER = "Legal Workspaces";
 
 /** How long the code step of a sign-in stays open after the password step. */
 export const TWO_FACTOR_CHALLENGE_SECONDS = 5 * 60;

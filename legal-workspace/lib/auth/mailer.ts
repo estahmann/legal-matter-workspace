@@ -51,7 +51,7 @@ export class DevMailboxMailer implements Mailer {
     const sentAt = new Date();
     const name = `${sentAt.toISOString().replace(/[:.]/g, "-")}-${randomBytes(4).toString("hex")}.eml`;
     const message = [
-      "From: Legal Workspace <no-reply@legal-workspace.example.test>",
+      "From: Legal Workspaces <no-reply@legal-workspaces.example.test>",
       `To: ${email.to}`,
       `Subject: ${email.subject}`,
       `Date: ${sentAt.toUTCString()}`,

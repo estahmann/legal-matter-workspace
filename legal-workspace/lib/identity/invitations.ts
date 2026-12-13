@@ -17,12 +17,7 @@ import { invitationEmail } from "../auth/emails";
 import type { Mailer } from "../auth/mailer";
 import { INVITATION_LIFETIME_DAYS } from "../auth/policy";
 import { IdentityError } from "./errors";
-import {
-  firstRow,
-  readBoolean,
-  readRoles,
-  readString,
-} from "./rows";
+import { firstRow, readBoolean, readRoles, readString } from "./rows";
 import { hashToken, issueToken, isWellFormedToken } from "./tokens";
 import { passwordProblem } from "./validation";
 

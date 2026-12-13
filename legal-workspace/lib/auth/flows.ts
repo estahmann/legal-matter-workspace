@@ -111,7 +111,11 @@ export type PasswordSignInOutcome =
 
 export async function signInWithPassword(
   deps: FlowDependencies,
-  input: { readonly email: string; readonly password: string; readonly headers: Headers },
+  input: {
+    readonly email: string;
+    readonly password: string;
+    readonly headers: Headers;
+  },
 ): Promise<FlowResult<PasswordSignInOutcome>> {
   const client = clientKey(input.headers, deps.config);
   const accountAllowed = await consumeRateLimit(
@@ -132,7 +136,10 @@ export async function signInWithPassword(
       headers: input.headers,
       returnHeaders: true,
     });
-    if ("twoFactorRedirect" in response && response.twoFactorRedirect === true) {
+    if (
+      "twoFactorRedirect" in response &&
+      response.twoFactorRedirect === true
+    ) {
       return done({ kind: "code_required" }, headers);
     }
     // No authenticator yet (a new member, or after an administrator reset):
@@ -158,7 +165,11 @@ export type CodeOutcome =
 
 export async function verifySignInCode(
   deps: FlowDependencies,
-  input: { readonly code: string; readonly codeKind: CodeKind; readonly headers: Headers },
+  input: {
+    readonly code: string;
+    readonly codeKind: CodeKind;
+    readonly headers: Headers;
+  },
 ): Promise<FlowResult<CodeOutcome>> {
   const allowed = await consumeRateLimit(
     deps.identityDb,
@@ -186,18 +197,19 @@ export async function verifySignInCode(
             headers: input.headers,
             returnHeaders: true,
           });
-    // A code Better Auth accepted may still be a replay inside its window:
-    // undo the new session and answer as for a wrong code.
+    // A code Better Auth accepted may still be a replay inside its window.
+    // By now Better Auth has consumed the sign-in challenge and issued a
+    // session: end that session as sign-out does (which also expires its
+    // cookie) and ask for a fresh start, since no second code can be tried.
     if (
       input.codeKind === "authenticator" &&
       !(await claimAuthenticatorCode(deps.identityDb, response.user.id, code))
     ) {
-      const replayedSession = response.token;
-      if (replayedSession === undefined) {
-        throw new Error("Code verification returned no session to undo.");
-      }
-      await deps.identityDb.delete(sessions).where(eq(sessions.token, replayedSession));
-      return done({ kind: "invalid_code" });
+      const ended = await deps.auth.api.signOut({
+        headers: withResponseCookies(input.headers, headers),
+        returnHeaders: true,
+      });
+      return done({ kind: "start_again" }, ended.headers);
     }
     await recordSecurityEvent(deps.identityDb, "sign_in", response.user.id);
     return done({ kind: "signed_in" }, headers);
@@ -325,7 +337,11 @@ export type RecoveryCodesOutcome =
 
 export async function regenerateRecoveryCodes(
   deps: FlowDependencies,
-  input: { readonly password: string; readonly userId: string; readonly headers: Headers },
+  input: {
+    readonly password: string;
+    readonly userId: string;
+    readonly headers: Headers;
+  },
 ): Promise<FlowResult<RecoveryCodesOutcome>> {
   try {
     const { headers, response } = await deps.auth.api.generateBackupCodes({
@@ -338,7 +354,10 @@ export async function regenerateRecoveryCodes(
       "recovery_codes_regenerated",
       input.userId,
     );
-    return done({ kind: "created", recoveryCodes: response.backupCodes }, headers);
+    return done(
+      { kind: "created", recoveryCodes: response.backupCodes },
+      headers,
+    );
   } catch (error) {
     if (errorCode(error) === "INVALID_PASSWORD") {
       return done({ kind: "wrong_password" });
@@ -352,8 +371,7 @@ export async function regenerateRecoveryCodes(
 // ---------------------------------------------------------------------------
 
 export type ResetRequestOutcome =
-  | { readonly kind: "sent_if_known" }
-  | { readonly kind: "rate_limited" };
+  { readonly kind: "sent_if_known" } | { readonly kind: "rate_limited" };
 
 /** Same answer whether or not the address has an account. */
 export async function requestPasswordReset(
@@ -388,7 +406,11 @@ export type ResetOutcome =
 
 export async function resetPassword(
   deps: FlowDependencies,
-  input: { readonly token: string; readonly newPassword: string; readonly headers: Headers },
+  input: {
+    readonly token: string;
+    readonly newPassword: string;
+    readonly headers: Headers;
+  },
 ): Promise<FlowResult<ResetOutcome>> {
   try {
     await deps.auth.api.resetPassword({
@@ -433,7 +455,11 @@ export async function changePassword(
       headers: input.headers,
       returnHeaders: true,
     });
-    await recordSecurityEvent(deps.identityDb, "password_changed", input.userId);
+    await recordSecurityEvent(
+      deps.identityDb,
+      "password_changed",
+      input.userId,
+    );
     return done({ kind: "changed" }, headers);
   } catch (error) {
     switch (errorCode(error)) {

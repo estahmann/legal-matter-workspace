@@ -21,7 +21,9 @@ export async function claimAuthenticatorCode(
   code: string,
   now: Date = new Date(),
 ): Promise<boolean> {
-  const cutoff = new Date(now.getTime() - AUTHENTICATOR_CODE_REUSE_SECONDS * 1000);
+  const cutoff = new Date(
+    now.getTime() - AUTHENTICATOR_CODE_REUSE_SECONDS * 1000,
+  );
   await identityDb
     .delete(usedAuthenticatorCodes)
     .where(

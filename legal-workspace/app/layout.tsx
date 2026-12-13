@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Legal Workspace",
+  title: "Legal Workspaces",
   description: "An independent workspace for in-house legal teams.",
 };
 

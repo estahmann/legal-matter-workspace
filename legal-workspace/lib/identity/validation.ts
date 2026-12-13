@@ -20,7 +20,9 @@ export function normalizeEmail(raw: unknown): string | null {
 export function normalizeDisplayName(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const name = raw.trim().replace(/\s+/g, " ");
-  return name.length >= 1 && name.length <= 200 && !CONTROL_CHARACTERS.test(name)
+  return name.length >= 1 &&
+    name.length <= 200 &&
+    !CONTROL_CHARACTERS.test(name)
     ? name
     : null;
 }
@@ -37,7 +39,8 @@ export function passwordProblem(password: string): PasswordProblem | null {
   return null;
 }
 
-export type RoleSelectionProblem = "none" | "unknown" | "administrator_attorney";
+export type RoleSelectionProblem =
+  "none" | "unknown" | "administrator_attorney";
 
 export function parseRoleSelection(
   raw: readonly unknown[],
@@ -52,4 +55,11 @@ export function parseRoleSelection(
     return { problem: "administrator_attorney" };
   }
   return { roles };
+}
+
+/** Better Auth's password-reset tokens are URL-safe; anything else is not a link we sent. */
+const RESET_TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
+
+export function isPasswordResetToken(value: unknown): value is string {
+  return typeof value === "string" && RESET_TOKEN.test(value);
 }

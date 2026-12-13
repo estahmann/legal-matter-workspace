@@ -12,6 +12,17 @@ export const roleLabels: Readonly<Record<LegalRole, string>> = {
   leadership: "Leadership",
 };
 
+/** One-line descriptions, matching docs/user-guide/README.md. */
+export const roleDescriptions: Readonly<Record<LegalRole, string>> = {
+  attorney: "Responsible for legal matters.",
+  paralegal: "Works on matters with an attorney.",
+  legal_administrative_staff:
+    "Supports the legal team with tasks delegated to them.",
+  legal_administrator:
+    "Manages Legal Workspaces for the department: its people, roles and settings.",
+  leadership: "Reviews the legal department's reporting.",
+};
+
 export function isLegalRole(value: unknown): value is LegalRole {
   return (
     typeof value === "string" &&

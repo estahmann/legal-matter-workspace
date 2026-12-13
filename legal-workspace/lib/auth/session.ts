@@ -31,16 +31,36 @@ export const TENANT_COOKIE = "lw_tenant";
 const SESSION_COOKIES = ["lw.session_token", "__Secure-lw.session_token"];
 const CHALLENGE_COOKIES = ["lw.two_factor", "__Secure-lw.two_factor"];
 
-/** Request headers as a mutable copy, for Better Auth's server API. */
+/**
+ * Request headers as a mutable copy, for Better Auth's server API. The Cookie
+ * header is rebuilt from cookies(), not copied: after a server action changes
+ * cookies (Better Auth replaces the session when two-step verification is
+ * turned on or a password changes), Next re-renders the page in the same
+ * request, and only cookies() reflects the new session. Copying the raw
+ * header would present the replaced, deleted session and sign the person out.
+ */
 export async function requestHeaders(): Promise<Headers> {
-  return new Headers(await headers());
+  const copy = new Headers(await headers());
+  const pairs = (await cookies())
+    .getAll()
+    .map(({ name, value }) => `${name}=${encodeURIComponent(value)}`);
+  if (pairs.length === 0) copy.delete("cookie");
+  else copy.set("cookie", pairs.join("; "));
+  return copy;
 }
 
-export const currentSession = cache(async (): Promise<VerifiedSession | null> => {
+/** True when the request carries a session cookie (not yet verified). */
+export async function hasSessionCookie(): Promise<boolean> {
   const jar = await cookies();
-  if (!SESSION_COOKIES.some((name) => jar.has(name))) return null;
-  return verifySession(authServices().flows, await requestHeaders());
-});
+  return SESSION_COOKIES.some((name) => jar.has(name));
+}
+
+export const currentSession = cache(
+  async (): Promise<VerifiedSession | null> => {
+    if (!(await hasSessionCookie())) return null;
+    return verifySession(authServices().flows, await requestHeaders());
+  },
+);
 
 /** True while a sign-in is waiting for its code step. */
 export async function hasSignInChallenge(): Promise<boolean> {
@@ -83,7 +103,8 @@ export type WorkspaceResolution =
     }
   | { readonly kind: "none"; readonly session: VerifiedSession };
 
-async function departmentsFor(userId: string): Promise<Department[]> {
+/** The departments where this person has an active membership. */
+export async function activeDepartments(userId: string): Promise<Department[]> {
   const result = await authServices().identityDb.execute(
     sql`select tenant_id, slug, name from identity.active_tenants_for_user(${userId}::uuid)`,
   );
@@ -94,22 +115,39 @@ async function departmentsFor(userId: string): Promise<Department[]> {
   }));
 }
 
-export const resolveWorkspace = cache(async (): Promise<WorkspaceResolution> => {
-  const session = await requireVerified();
-  const departments = await departmentsFor(session.userId);
-  if (departments.length === 0) return { kind: "none", session };
-  const preferred = (await cookies()).get(TENANT_COOKIE)?.value;
-  const department =
-    departments.find((candidate) => candidate.id === preferred) ??
-    (departments.length === 1 ? departments[0] : undefined);
-  if (department === undefined) return { kind: "choose", session, departments };
-  const context = { userId: session.userId, tenantId: department.id };
-  const roles = await currentRoles(authServices().appDb, context);
-  return {
-    kind: "ready",
-    workspace: { session, department, departments, roles, context },
-  };
-});
+export const resolveWorkspace = cache(
+  async (): Promise<WorkspaceResolution> => {
+    const session = await requireVerified();
+    const departments = await activeDepartments(session.userId);
+    if (departments.length === 0) return { kind: "none", session };
+    const preferred = (await cookies()).get(TENANT_COOKIE)?.value;
+    const department =
+      departments.find((candidate) => candidate.id === preferred) ??
+      (departments.length === 1 ? departments[0] : undefined);
+    if (department === undefined)
+      return { kind: "choose", session, departments };
+    const context = { userId: session.userId, tenantId: department.id };
+    const roles = await currentRoles(authServices().appDb, context);
+    return {
+      kind: "ready",
+      workspace: { session, department, departments, roles, context },
+    };
+  },
+);
+
+/**
+ * For server actions: remember which department to open next time. Only a
+ * preference; resolveWorkspace() checks it against active memberships.
+ */
+export async function rememberDepartment(tenantId: string): Promise<void> {
+  (await cookies()).set(TENANT_COOKIE, tenantId, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: authServices().config.secureCookies,
+    path: "/",
+    maxAge: 365 * 24 * 60 * 60,
+  });
+}
 
 export async function requireWorkspace(): Promise<Workspace> {
   const resolution = await resolveWorkspace();

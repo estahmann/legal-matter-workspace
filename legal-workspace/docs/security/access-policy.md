@@ -1,6 +1,6 @@
 # Access policy — user decisions, December 12, 2026
 
-Design specification for LW-002/005/016/020. Not yet implemented. Supersedes the initial blanket statement that administrative roles never confer matter access. All grants and exceptions below are confined to one organization/tenant; no customer administrator can access another tenant.
+Design specification for LW-002/005/016/020. LW-004 implements and tests the sections on two-step verification reset and keeping people informed ([ADR-003](../decisions/003-identity-mapping-and-sign-in.md)); everything else is not yet implemented. Supersedes the initial blanket statement that administrative roles never confer matter access. All grants and exceptions below are confined to one organization/tenant; no customer administrator can access another tenant.
 
 ## Roles and defaults
 
@@ -42,7 +42,7 @@ A paralegal assigned to a matter receives no automatic invoice, financial, billi
 
 When a person has lost both their authenticator and their recovery codes, a Legal Administrator may reset that person's two-step verification. LW-004 implements and tests these conditions:
 
-- A Legal Administrator can never reset their own two-step verification. A locked-out Legal Administrator needs another Legal Administrator in the same tenant or, failing that, the documented operator procedure.
+- A Legal Administrator can never reset their own two-step verification. A locked-out Legal Administrator needs another Legal Administrator in the same tenant or, failing that, the documented operator procedure: `npm run auth:reset-two-step` (README.md "Local sign-in"), run as the owner role after the operator confirms the person's identity out of band, and audited and notified like an in-app reset. It is local-development tooling until LW-023 provides deployed operator access.
 - Two-step verification belongs to the person's single global identity, so a reset affects every tenant they belong to. A Legal Administrator may therefore reset it only for a person whose active memberships are all in the administrator's own tenant. Anyone else, such as a consultant who is a member of two departments, uses the operator procedure. This boundary is a design default that keeps one tenant's administrator from lowering assurance in another tenant.
 - A reset removes the person's authenticator and recovery codes and ends all their sessions. It does not change their password, roles, memberships or matter grants, and it never shows the administrator a password, secret, code or sign-in link.
 - The person must sign in with their own password and set up a new authenticator before reaching any protected data.
@@ -52,15 +52,16 @@ When a person has lost both their authenticator and their recovery codes, a Lega
 
 The system, not a person, tells the Legal Administrator and the person concerned about changes to access, so nobody has to write follow-up messages. Design applied in LW-004:
 
-| Event                                              | Who is emailed                                                                                                    |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Someone accepts an invitation                      | The department's Legal Administrators, with the new member's name and roles                                       |
-| A non-attorney Legal Administrator joins           | The attorney whose Legal Administrator role ended, naming the new Legal Administrator                             |
-| A Legal Administrator revokes someone's access     | The department's other Legal Administrators; not the person whose access ended                                    |
-| A Legal Administrator resets two-step verification | The person concerned and the department's other Legal Administrators                                              |
-| A person changes or resets their password          | That person                                                                                                       |
-| A person turns on two-step verification            | That person                                                                                                       |
-| A person gets new recovery codes                   | That person                                                                                                       |
+| Event                                              | Who is emailed                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Someone accepts an invitation                      | The department's Legal Administrators, with the new member's name and roles           |
+| A non-attorney Legal Administrator joins           | The attorney whose Legal Administrator role ended, naming the new Legal Administrator |
+| A Legal Administrator revokes someone's access     | The department's other Legal Administrators; not the person whose access ended        |
+| A Legal Administrator resets two-step verification | The person concerned and the department's other Legal Administrators                  |
+| An operator resets two-step verification           | The person concerned, once, and the Legal Administrators of each of their departments |
+| A person changes or resets their password          | That person                                                                           |
+| A person turns on two-step verification            | That person                                                                           |
+| A person gets new recovery codes                   | That person                                                                           |
 
 The person whose access was revoked is not emailed, because ending access can be an employment or security matter the department handles itself. Invitation status (pending, expired, accepted or revoked) and recent access activity are shown to Legal Administrators on the **People** page instead of by email. Notices contain names, roles and the department name only: never passwords, codes, links that grant access, or matter information. Notices are queued in the same database transaction as the event they describe; delivery is retried, and a scheduled sender is a follow-up for the first background-job infrastructure.
 
