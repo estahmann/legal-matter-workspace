@@ -1,8 +1,14 @@
 # Development status — December 13, 2026
 
+## Merges and issue sync — December 13, 2026
+
+- **LW-004** merged to main through [PR #68](https://github.com/estahmann/legal-matter-workspace/pull/68) as 79b7883, after hosted CI passed on both its push run and its pull-request run (Application checks: dependency audit, registry signatures, npm run check, schema/migration match and the real-database tenant isolation tests; 1m19s and 1m13s).
+- **LW-042 (partial)** merged through [PR #69](https://github.com/estahmann/legal-matter-workspace/pull/69) as fc86de6. It was opened against the LW-004 branch; both of its CI runs passed (1m21s and 1m17s). After PR #68 merged it was retargeted to main, which then had exactly the tree those runs tested (no file difference from the LW-004 branch), and merged. LW-042 stays Ready (in progress).
+- **GitHub Issues:** `npm run backlog:issues` reported 5 expected differences (LW-004 body, labels and state; LW-005 body and labels). `-- --apply` closed #29 (LW-004) and marked #30 (LW-005) Ready, and the check then reported that the issues match tickets.csv (42 tickets).
+
 ## LW-042 in progress: approved design ported to the app
 
-December 13, 2026, branch codex/lw-042-design-foundation, stacked on codex/lw-004-independent-sign-in because the screens it restyles exist only there; its pull request merges after LW-004's. LW-042 stays Ready (in progress): criterion 1 is partly met, criteria 2 and 3 are not. Foundation: [docs/design/foundation.md](docs/design/foundation.md).
+December 13, 2026, branch codex/lw-042-design-foundation, stacked on codex/lw-004-independent-sign-in because the screens it restyles existed only there; merged after LW-004 (see above). LW-042 stays Ready (in progress): criterion 1 is partly met, criteria 2 and 3 are not. Foundation: [docs/design/foundation.md](docs/design/foundation.md).
 
 ### What changed
 
@@ -32,7 +38,7 @@ December 13, 2026, branch codex/lw-042-design-foundation, stacked on codex/lw-00
 
 ## LW-004 complete: independent sign-in and two-step verification
 
-December 12, 2026, branch codex/lw-004-independent-sign-in, rebased onto main at 9704912. All three criteria have local evidence below. Hosted CI results are recorded on the pull request, which merges only after they pass. LW-005 is now Ready; LW-042 stays Ready. Design and tradeoffs: [ADR-003](docs/decisions/003-identity-mapping-and-sign-in.md). Runbook: README.md "Local sign-in". End-user instructions: the [user guide](docs/user-guide/README.md).
+December 12, 2026, branch codex/lw-004-independent-sign-in, rebased onto main at 9704912. All three criteria have local evidence below. Hosted CI passed and the ticket merged through PR #68 on December 13, 2026 (see above). LW-005 is now Ready; LW-042 stays Ready. Design and tradeoffs: [ADR-003](docs/decisions/003-identity-mapping-and-sign-in.md). Runbook: README.md "Local sign-in". End-user instructions: the [user guide](docs/user-guide/README.md).
 
 ### Acceptance evidence
 
