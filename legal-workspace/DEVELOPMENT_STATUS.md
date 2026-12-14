@@ -19,6 +19,28 @@ December 13, 2026, branch codex/lw-042-design-foundation, stacked on codex/lw-00
 - The removal message now says "Legal Workspaces" (it said "Legal Workspace").
 - User guide: the three administration pages describe the confirm panel, and "What's new" has a December 13, 2026 entry.
 
+### Fix: the logo in dark mode (branch codex/lw-042-logo-dark-mode)
+
+- **Found by** full-page screenshots of the home and sign-in pages, taken from the development server at desktop (1440×1000) and phone (390×844) sizes in both themes. Headless Chrome on this Mac silently widens windows narrower than 500 px and crops the image. That makes a 390 px phone look cut off when nothing is wrong, so phone sizes were emulated over the Chrome DevTools protocol instead. The phone layout was then checked: neither page scrolls sideways at 390 px.
+- **Bug.** On the home page in dark mode, three of the logo's four squares nearly vanished. The sign-in pages were not affected.
+- **Cause.** The squares used `fill-brand`. In light mode `brand` is the brand navy, but in dark mode it is the dark panel colour: #0c1421 on the page's #131d2c is 1.09:1. The sign-in pages use the `onBrand` variant on the navy panel, which is why they were fine.
+- **Fix.** components/ui/logo.tsx uses `fill-ink` on the page. Light mode doesn't change, because `ink` and `brand` are both #0f2b46 (12.38:1 on paper). In dark mode the squares are cream: #f5ece4 on #131d2c is 14.52:1. The other parts already passed: the orange module is 3.21:1 on light paper, 4.53:1 on dark paper, and 3.86:1 and 4.94:1 on the brand panel; the `onBrand` squares are 12.38:1 and 15.82:1.
+- **Test.** tests/unit/logo-contrast.test.ts renders the logo with react-dom/server. It reads the `--lw-*` tokens and the `@theme` colour aliases from app/globals.css, and requires 3:1 or more for every part on its ground, in both themes. That is the WCAG 2.2 non-text minimum, applied as the product's own floor because logos are exempt. Before the fix it failed only on the page in dark mode (1.09:1); now it passes 4 of 4.
+- **New command.** It runs through the new `npm run test:unit` (`node --import tsx --test "tests/unit/**/*.test.ts"`), which is part of `npm run check` and therefore of CI.
+- **Documentation.** docs/design/foundation.md describes the logo's colours and the test. ARCHITECTURE.md and the README describe the unit tests; ARCHITECTURE.md also no longer says CI has never run on GitHub. Today's "A new look" entry in "What's new" now says the modules are cream in dark mode. That clause replaces a separate "fixed" entry, because the bug was introduced and fixed on the same day, before anyone used it.
+- **Checks run.**
+  - Formatting of all 154 files Git tracks.
+  - docs:check: 0 problems.
+  - Lint: 0 errors.
+  - Strict types.
+  - Unit tests: 4 of 4.
+  - Production build: 11 routes.
+  - Smoke tests: 7 of 7.
+  - test:db: 32 of 32 and 24 of 24.
+  - Secret scan: 198 files, 0 findings.
+  - New screenshots show cream squares in dark mode and no change in light mode.
+- **Local note.** The untracked folder legal-workspace/ds/, awaiting the user's decision, makes the formatting step of a local `npm run check` fail (23 of its files) and adds two lint warnings. CI doesn't see it. Until it's resolved, run the remaining steps individually and check formatting on the files Git tracks.
+
 ### Acceptance evidence
 
 1. **Criterion 1 (partly met).** Principles, colour tokens for both themes, contrast, type scale, spacing, corners, focus and status rules are recorded in docs/design/foundation.md and implemented as Tailwind tokens. Contrast was computed for every key pair in both themes from the values in app/globals.css; all pass WCAG 2.2 AA (text 4.5:1, edges 3:1). Buttons, fields, messages and a confirm step are shared components that existing screens use. **Not met yet:** tables and modal dialogs are still page-level patterns.

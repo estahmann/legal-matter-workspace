@@ -6,7 +6,7 @@ Changes to Legal Workspaces, newest first.
 
 ### A new look
 
-**For:** Attorney, Paralegal, Legal administrative staff, Legal Administrator and Leadership. Legal Workspaces has a new look: navy on cream with serif headings, and cream on deep blue when your device uses dark mode. Buttons are rounded, and the logo is now four modules with one in orange. Nothing moved, and every label is the same.
+**For:** Attorney, Paralegal, Legal administrative staff, Legal Administrator and Leadership. Legal Workspaces has a new look: navy on cream with serif headings, and cream on deep blue when your device uses dark mode. Buttons are rounded, and the logo is now four modules with one in orange; in dark mode its other three modules are cream, so the logo stays clear on deep blue. Nothing moved, and every label is the same.
 
 **For:** Legal Administrator. Withdrawing an invitation, removing someone's access and resetting someone's two-step verification now open a panel that asks you to confirm, with a **Cancel** button if you change your mind. See [Remove someone's access](administration/remove-someones-access.md).
 
